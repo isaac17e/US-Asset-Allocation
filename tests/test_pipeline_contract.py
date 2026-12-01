@@ -88,7 +88,9 @@ def _am_pm_sample(tmp: str) -> Path:
     # La exportación de AM-PM registra el historial en Supabase (best effort): aquí nunca.
     stub = types.ModuleType("portfolio_runs")
     stub.record_from_export_payload = lambda *args, **kwargs: None
-    with mock.patch.dict(sys.modules, {"portfolio_runs": stub}):
+    # export_portfolio importa datos_mercado al usarse, no al cargar el módulo.
+    # _load_by_path ya sacó AM-PM de sys.path; hay que volver a dejarlo durante la exportación.
+    with _sibling_imports(AM_PM_DIR), mock.patch.dict(sys.modules, {"portfolio_runs": stub}):
         latest = module.export_portfolio(
             "minimum_variance", {"AAA": 0.5, "BBB": 0.3, "CCC": 0.2},
             risk_profile="moderado", horizon_days=60,
