@@ -9,7 +9,9 @@ from datetime import date
 from pathlib import Path
 
 from contexto_mercado.enganche import escribir_atomico
+from contexto_mercado.correlacion import construir_correlacion
 from contexto_mercado.informe import documento_de_fragmentos, fragmento_html
+from contexto_mercado.informe_correlacion import fragmento_correlacion
 from contexto_mercado.informe_margenes import fragmento_margenes
 from contexto_mercado.margenes import construir_margenes
 from contexto_mercado.periodos import hoy_nueva_york
@@ -32,7 +34,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--hasta", help="Corte de YTD, 1 mes, 3 meses y 12 meses (YYYY-MM-DD). Por defecto, hoy en Nueva York.")
     parser.add_argument("--inicio", help="Inicio del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --fin.")
     parser.add_argument("--fin", help="Fin del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --inicio.")
-    parser.add_argument("--solo", choices=("todo", "retornos", "margenes"), default="todo", help="Qué tablero escribir. Por defecto, los dos.")
+    parser.add_argument(
+        "--solo", choices=("todo", "retornos", "margenes", "correlacion_vol"), default="todo",
+        help="Qué tablero escribir. Por defecto, los tres.",
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(
         level=logging.INFO,
@@ -56,6 +61,7 @@ def main(argv: list[str] | None = None) -> int:
         "todo": "Contexto de mercado",
         "retornos": "Cómo le fue al mercado",
         "margenes": "Márgenes de crédito",
+        "correlacion_vol": "Correlación y volatilidad",
     }
     try:
         bloques = []
@@ -63,6 +69,8 @@ def main(argv: list[str] | None = None) -> int:
             bloques.append(fragmento_html(construir(hasta, inicio, fin)))
         if args.solo in {"todo", "margenes"}:
             bloques.append(fragmento_margenes(construir_margenes(hasta, inicio, fin)))
+        if args.solo in {"todo", "correlacion_vol"}:
+            bloques.append(fragmento_correlacion(construir_correlacion(hasta, inicio, fin)))
         escribir_atomico(Path(args.salida), documento_de_fragmentos(titulos[args.solo], bloques))
     except Exception as exc:  # noqa: BLE001 - el CLI informa y no escupe una traza con claves
         print(f"No se pudo escribir el tablero: {enmascarar(exc)}", file=sys.stderr)

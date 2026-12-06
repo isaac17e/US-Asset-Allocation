@@ -548,8 +548,10 @@ class CliTests(unittest.TestCase):
             self.assertIn("Reino Unido", html)
             self.assertNotIn(SECRETO, html)
             self.assertNotIn("https://", html)
-            self.assertEqual(llamadas.count("SPY"), 1)
-            self.assertEqual(set(llamadas), set(tickers_unicos()))
+            self.assertGreaterEqual(llamadas.count("SPY"), 1)
+            self.assertTrue(set(tickers_unicos()) <= set(llamadas))
+            self.assertIn("^VIX", llamadas)
+            self.assertIn("Correlación acciones-bonos", html)
             self.assertIn("EWU", llamadas)
 
 

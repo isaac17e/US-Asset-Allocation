@@ -15,7 +15,9 @@ from datetime import date
 from pathlib import Path
 from typing import Mapping, Optional
 
+from contexto_mercado.correlacion import construir_correlacion
 from contexto_mercado.informe import componer_fragmentos, fragmento_html
+from contexto_mercado.informe_correlacion import fragmento_correlacion
 from contexto_mercado.informe_margenes import fragmento_margenes
 from contexto_mercado.margenes import construir_margenes
 from contexto_mercado.periodos import hoy_nueva_york
@@ -78,9 +80,9 @@ def fragmentos_del_informe(
     descargador_fred=None,
     cache_fred=None,
 ) -> list[str]:
-    """Bloques que se anteponen, en orden: retornos y, después, márgenes de crédito.
+    """Bloques que se anteponen: retornos, márgenes y correlación/volatilidad.
 
-    Los puntos 3 a 6 añaden aquí su fragmento. Un fallo de FRED no quita el de retornos.
+    Los puntos 4 a 6 añaden aquí su fragmento. Un fallo de un bloque no quita los anteriores.
     """
     corte = hoy_nueva_york() if hasta is None else hasta
     tablero = construir(
@@ -96,6 +98,18 @@ def fragmentos_del_informe(
         log.warning("Márgenes de crédito omitidos: %s", enmascarar(exc, env))
         bloques.append(
             '<div id="margenes-credito"><p>Márgenes de crédito: n/d. '
+            f'{enmascarar(exc, env)}</p></div>'
+        )
+    try:
+        correlacion = construir_correlacion(
+            corte, inicio, fin, cache=cache, fetcher=fetcher, descargador_fred=descargador_fred,
+            cache_fred=cache_fred, generado=generado, env=env,
+        )
+        bloques.append(fragmento_correlacion(correlacion))
+    except Exception as exc:  # noqa: BLE001 - los bloques anteriores ya están armados
+        log.warning("Correlación y volatilidad omitidas: %s", enmascarar(exc, env))
+        bloques.append(
+            '<div id="correlacion-vol"><p>Correlación y volatilidad: n/d. '
             f'{enmascarar(exc, env)}</p></div>'
         )
     return bloques

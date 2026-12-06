@@ -5,9 +5,11 @@ estilo, bonos, bienes raíces y materias primas).
 
 Punto 2: márgenes de crédito FRED (nivel, cambios, percentil y evolución),
 detrás del tablero de retornos. El ajuste del yield mínimo del screener
-vive en ``ajuste_oas`` y está apagado por defecto.
+vive en ``ajuste_oas`` y se corre con ``python -m contexto_mercado.credito_oas``.
 
-Los puntos 3 a 6 entran como módulos hermanos y se concatenan en
+Punto 3: correlación SPY–IEF / SPY–TLT y VIX, detrás de los márgenes.
+
+Los puntos 4 a 6 entran como módulos hermanos y se concatenan en
 ``informe.componer_fragmentos``:
 
 - correlación acciones-bonos con VIX

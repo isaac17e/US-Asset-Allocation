@@ -102,6 +102,7 @@ On its own:
 python -m contexto_mercado
 python -m contexto_mercado --solo retornos
 python -m contexto_mercado --solo margenes
+python -m contexto_mercado --solo correlacion_vol
 python -m contexto_mercado --hasta 2026-06-30 --inicio 2025-01-02 --fin 2025-12-31 --salida como_le_fue_al_mercado.html
 ```
 
@@ -112,6 +113,10 @@ Return columns are YTD, 1 month, 3 months and 12 months, closed on `--hasta` (de
 The second block, **Márgenes de crédito**, is the ICE BofA OAS (IG total, AAA, AA, A, BBB, HY total, BB, B, CCC) plus the 3/5/10-year Treasury (`DGS3`, `DGS5`, `DGS10`). OAS is shown in basis points; Treasury yields in percent; changes of both in basis points. There is a percentile versus the last 5 to 10 years and an SVG of the path. FRED has published only about three years of these OAS series since April 2026, so that percentile is `n/d` until the history reaches five years, and the report says so. The Treasury series still have a long history.
 
 Download is the public CSV `https://fred.stlouisfed.org/graph/fredgraph.csv?id=...` (no key). If `FRED_API_KEY` is set, the observations API is tried first and the CSV is the fallback; the key is masked in logs. Series are cached under `/workspace/pipeline/state/fred` (`USAA_FRED_CACHE_DIR`, `USAA_FRED_CACHE=off` to disable).
+
+### Equity-bond correlation and volatility
+
+The third block is the rolling Pearson correlation of daily returns, SPY versus IEF (7–10 year Treasuries, the reference pair; both are already in the master list) and versus TLT (long Treasuries, also in the list), in 63- and 252-session windows. It plots up to about ten years when the prices exist, and shows the latest value and its change over the same windows as the return board. VIX comes from Yahoo `^VIX`, with FRED `VIXCLS` as fallback: level, change, percentile and a chart. The 21-day realized volatility of SPY (daily standard deviation times √252) sits next to it. A short Spanish note describes what a negative or positive correlation means for a mix, and, if `portfolio_latest.json` exists, prints the portfolio volatility that run already stored. It does not recompute the optimizer or the credit screen.
 
 ETFs are the ones already in `MASTER_ETF_LIST`, except **EWU** (iShares MSCI United Kingdom), the liquid proxy for the UK because the master list has no UK equity ETF. Large cap is SPY (S&P 500) and small cap is IWM (Russell 2000). The full map, including that note, is `contexto_mercado/catalogo.py`. Megatrend ETFs (SMH, ARKK, and the rest) are left out: they are not a region, GICS sector, style, bond, real-estate or commodity sleeve.
 
