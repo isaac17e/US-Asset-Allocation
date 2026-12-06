@@ -81,20 +81,21 @@ Prices: Yahoo Finance (`yfinance`) is the primary source and FMP is only a fallb
 5. **Credit score**: weighted Z-scores of coverage, leverage, FCF growth and rating; top `TOP_N` (25) issuers selected. Set the range with `RATING_CEILING` and `RATING_FLOOR` (e.g. `"BBB"` and `"B+"` keep BBB, BBB-, BB+, BB, BB-, B+); or give an exact list in `RATING_SELECTION`, which overrides them; all `None` keeps everything. Z-scores are computed over the whole universe before this filter. Minimum spreads per rating letter live in `MIN_SPREAD_BPS_BY_BUCKET` (BB 250 bp, B 400 bp are indicative).
 6. **Weights and target yield**: Equal and Score weighting (15% cap); minimum yield for 3/5/10 years = `Rf + rating spread + tenor premium + score adjustment`.
 
-Optional, **off by default**: move that minimum with the market OAS. `USAA_OAS_MERCADO=on` or `--oas-mercado` adds, in basis points, the gap between the ICE BofA OAS of the issuer's rating bucket and a reference (by default the median of the last 5 years, `USAA_OAS_VENTANA_ANIOS` from 5 to 10, or `USAA_OAS_REFERENCIA=YYYY-MM-DD`). The adjusted spread is floored at 0. The fixed minimum is kept beside it. If FRED fails, the adjusted figure equals the fixed one and the report says so. With the switch off, the yields are the ones above.
+`python Corp_FR_Optimization.py` always uses that fixed minimum. The optional market adjustment lives outside this file, in `python -m contexto_mercado.credito_oas`. It imports the same functions, runs the same pipeline, and — only with `--oas-mercado` or `USAA_OAS_MERCADO=on` — adds the gap, in basis points, between the ICE BofA OAS of the rating bucket and a reference (by default the median of the last 5 years, `USAA_OAS_VENTANA_ANIOS` from 5 to 10, or `USAA_OAS_REFERENCIA=YYYY-MM-DD`). The adjusted spread is floored at 0 and shown beside the fixed one. If FRED fails, the adjusted figure equals the fixed one and the report says so. That command also prepends the market-context boards (`USAA_CONTEXTO_MERCADO=off` skips them).
 
 ```bash
-USAA_OAS_MERCADO=off python Corp_FR_Optimization.py
-python Corp_FR_Optimization.py --oas-mercado
+python Corp_FR_Optimization.py
+python -m contexto_mercado.credito_oas
+python -m contexto_mercado.credito_oas --oas-mercado
 ```
 
-Outputs: console funnel and ranking, a Refinitiv checklist (buy if YTW ≥ target and OAS ≥ minimum; when the switch is on, the checklist also prints the OAS-adjusted target), `reporte_portafolio_renta_fija.html` and the universe JSON.
+Outputs: console funnel and ranking, a Refinitiv checklist (buy if YTW ≥ target and OAS ≥ minimum), `reporte_portafolio_renta_fija.html` and the universe JSON. The OAS CLI adds the adjusted checklist line and the side-by-side table when the switch is on.
 
 ## 3. How the market did (`contexto_mercado`)
 
 Spanish dashboard **Cómo le fue al mercado**: total returns (Yahoo adjusted close) by region, sector, style, bonds, real estate and commodities. It is point 1 of the market-context package; later blocks (credit spreads, equity-bond correlation, run memory, a written summary, German and UK curves) plug in beside it.
 
-Running either pipeline prepends the boards to the HTML it just wrote, and therefore to the PDF when `REPORT_PDF=1`. They are not part of the optimizer. The credit ranking's fixed yields stay as they were unless `USAA_OAS_MERCADO` is on. `USAA_CONTEXTO_MERCADO=off` skips the insert. A failed ticker or FRED series is named in the report and in the log; the report is still written. API keys are masked in those messages.
+`US Asset Manager.py` prepends the boards to the HTML it just wrote, and therefore to the PDF when `REPORT_PDF=1`. The credit script does not: `python -m contexto_mercado.credito_oas` does. They are not part of the optimizer. The credit ranking's fixed yields stay as they were unless that command is run with the OAS switch on. `USAA_CONTEXTO_MERCADO=off` skips the insert. A failed ticker or FRED series is named in the report and in the log; the report is still written. API keys are masked in those messages.
 
 On its own:
 

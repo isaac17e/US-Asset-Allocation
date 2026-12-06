@@ -161,8 +161,6 @@ from fredapi import Fred
 from scipy.interpolate import CubicSpline, PchipInterpolator
 
 import pipeline_io
-from contexto_mercado.ajuste_oas import METODO, aplicar_si_corresponde, tabla_ajuste_html
-from contexto_mercado.enganche import anteponer_si_activo
 from fmp_client import APIAuthorizationError, APIError, redact_secrets
 from fmp_client import FMPClient as _FMPTransport
 
@@ -702,15 +700,8 @@ def stage_weights(top: pd.DataFrame) -> pd.DataFrame:
     return top
 
 
-def stage_overlay(
-    top: pd.DataFrame, curve: RiskFreeCurve, ajuste: bool | None = None,
-    desvios: dict | None = None, nota_ajuste: str | None = None,
-) -> pd.DataFrame:
-    """Yield Target mínimo = Rf(t) + spread(bucket) + prima(plazo) + ajuste(score).
-
-    Con ``--oas-mercado`` o ``USAA_OAS_MERCADO=on`` se añade el yield ajustado por
-    el desvío del OAS. Apagado, el DataFrame es el de siempre.
-    """
+def stage_overlay(top: pd.DataFrame, curve: RiskFreeCurve) -> pd.DataFrame:
+    """Yield Target mínimo = Rf(t) + spread(bucket) + prima(plazo) + ajuste(score)."""
     rows = []
     missing = sorted({r.rating for r in top.itertuples(index=False) if r.ratingBucket is None})
     if missing:
@@ -727,9 +718,7 @@ def stage_overlay(
                 "Rf": rf, "MinSpread_bps": spread_bps,
                 "YieldTarget": rf + spread_bps / 10_000,
             })
-    return aplicar_si_corresponde(
-        pd.DataFrame(rows), ajuste=ajuste, desvios=desvios, nota=nota_ajuste,
-    )
+    return pd.DataFrame(rows)
 
 
 def portfolio_summary(top: pd.DataFrame, overlay: pd.DataFrame) -> pd.DataFrame:
@@ -749,10 +738,6 @@ def portfolio_summary(top: pd.DataFrame, overlay: pd.DataFrame) -> pd.DataFrame:
         for t in BENCHMARK_TENORS:
             sub = overlay[overlay["tenor"] == t].set_index("symbol")
             d[f"Yield Target {t:g}Y"] = float((w * sub["YieldTarget"].reindex(w.index)).sum())
-            if "YieldTargetAjustado" in overlay.columns:
-                d[f"Yield Target ajustado {t:g}Y"] = float(
-                    (w * sub["YieldTargetAjustado"].reindex(w.index)).sum()
-                )
         res[scheme] = d
     return pd.DataFrame(res)
 
@@ -847,18 +832,6 @@ def print_overlay(overlay: pd.DataFrame) -> None:
     print(view.to_string())
     print("\nRegla: comprar solo bonos con YTM (o YTW si son callables) >= Target y "
           "OAS >= Spread mínimo del tenor más cercano a su duración.")
-    if "YieldTargetAjustado" not in overlay.columns:
-        return
-    ya = _overlay_pivot(overlay, "YieldTargetAjustado")
-    extra = pd.DataFrame(index=ya.index)
-    for t in BENCHMARK_TENORS:
-        extra[f"Ajustado {t:g}Y"] = ya[t].map(_fmt_pct)
-    _banner("FASE 6 · YIELD MÍNIMO AJUSTADO POR OAS (al lado del fijo)", "-")
-    print(extra.to_string())
-    print("\n" + METODO)
-    nota = str(overlay["AjusteNota"].iloc[0]) if "AjusteNota" in overlay.columns else ""
-    if nota:
-        print(nota)
 
 
 def print_refinitiv_instructions(top: pd.DataFrame, overlay: pd.DataFrame) -> None:
@@ -892,20 +865,14 @@ def print_refinitiv_instructions(top: pd.DataFrame, overlay: pd.DataFrame) -> No
       OAS por unidad de duración (OAS / ModDur) y mayor monto en circulación.
     • Respeta el monto USD del esquema de pesos elegido (EW o CSW).
 """)
-    if "YieldTargetAjustado" in overlay.columns:
-        print("    • Con el ajuste OAS encendido, la compra usa el YTW ajustado. El mínimo fijo queda al lado.")
     print(" CHECKLIST POR EMISOR")
     print(" " + "-" * 94)
     yt, sp = _overlay_pivot(overlay, "YieldTarget"), _overlay_pivot(overlay, "MinSpread_bps")
-    ya = _overlay_pivot(overlay, "YieldTargetAjustado") if "YieldTargetAjustado" in overlay.columns else None
     for r in top.itertuples(index=False):
         targets = " | ".join(f"{t:g}Y: YTW≥{yt.loc[r.symbol, t] * 100:.2f}% OAS≥{sp.loc[r.symbol, t]:.0f}pb"
                              for t in BENCHMARK_TENORS)
         print(f" [ ] {r.symbol:<6} {str(r.companyName)[:30]:<30} {r.rating:<5} "
               f"CSW USD {r.USD_Score:>12,.0f}\n       {targets}")
-        if ya is not None:
-            ajustado = " | ".join(f"{t:g}Y: YTW≥{ya.loc[r.symbol, t] * 100:.2f}%" for t in BENCHMARK_TENORS)
-            print(f"       ajustado por OAS: {ajustado}")
 
 
 # =============================================================================
@@ -1012,7 +979,7 @@ table.tbl th:first-child, table.tbl td:first-child {{ text-align:left; }}
   <section class="card"><h2>Cobertura vs. apalancamiento</h2>{plots[3]}
     <p class="note">Tamaño = market cap (USD bn); color = Composite Score.</p></section>
   <section class="card"><h2>Pesos: Equal vs. Credit-Score</h2>{plots[4]}</section>
-  <section class="card wide"><h2>Yield Target mínimo por emisor y tenor (%)</h2>{plots[5]}</section>{tabla_ajuste_html(overlay)}
+  <section class="card wide"><h2>Yield Target mínimo por emisor y tenor (%)</h2>{plots[5]}</section>
   <section class="card wide"><h2>Emisores seleccionados</h2><div class="tblwrap">{tbl_html}</div>
     <p class="note">Si la fuente es "Sintético", el rating es el peor entre cobertura EBIT/Intereses (tabla Damodaran) y Deuda/EBITDA, con techo {html.escape(SYNTHETIC_MAX_RATING)}; no es de agencia.</p></section>
   <section class="card wide"><h2>Métricas del portafolio</h2><div class="tblwrap">{summ_html}</div></section>
@@ -1139,12 +1106,6 @@ def run_pipeline() -> None:
     print_refinitiv_instructions(top, overlay)
 
     path = build_html_report(curve, funnel, top, overlay, summary, fmp.n_calls)
-    # El tablero se antepone al HTML ya escrito, antes del PDF. No cambia el ranking ni los yields.
-    # USAA_CONTEXTO_MERCADO=off lo salta. Un fallo aquí no tumba el informe.
-    try:
-        anteponer_si_activo(path)
-    except Exception as exc:  # noqa: BLE001 - el tablero es opcional
-        log.warning("Tablero de mercado omitido: %s", redact_secrets(exc))
     if os.getenv("REPORT_PDF") == "1":
         try:
             import report_pdf

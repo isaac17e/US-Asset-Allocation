@@ -391,8 +391,8 @@ class InvarianzaTests(unittest.TestCase):
         self.assertNotIn("anteponer_si_activo", corp)
         corrida = _fuente(ROOT / "US Asset Manager.py", "run", "PassiveETFAllocationPipeline")
         pipeline = _fuente(ROOT / "Corp_FR_Optimization.py", "run_pipeline")
-        for cuerpo in (corrida, pipeline):
-            self.assertLess(cuerpo.index("anteponer_si_activo"), cuerpo.index("export_report_pdf"))
+        self.assertLess(corrida.index("anteponer_si_activo"), corrida.index("export_report_pdf"))
+        self.assertNotIn("anteponer_si_activo", pipeline)
 
     def test_el_html_de_credito_y_el_del_optimizador_quedan_igual_fuera_del_tablero(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -20,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from contexto_mercado import ajuste_oas  # noqa: E402
+from contexto_mercado.credito_oas import envolver, inyectar_tabla  # noqa: E402
 from contexto_mercado.fred_series import (  # noqa: E402
     FredCache,
     obtener_serie,
@@ -205,7 +207,7 @@ class AjusteOasTests(unittest.TestCase):
         top = self._top()
         curva = self._curva()
         with mock.patch.dict(os.environ, {"USAA_OAS_MERCADO": "on"}):
-            apagado = self.corp.stage_overlay(top, curva, ajuste=False)
+            apagado = self.corp.stage_overlay(top, curva)
         por_defecto = self.corp.stage_overlay(top, curva)
         self.assertEqual(
             list(apagado.columns),
@@ -225,22 +227,18 @@ class AjusteOasTests(unittest.TestCase):
         """
         top = self._top()
         curva = self._curva()
-        fijo = self.corp.stage_overlay(top, curva, ajuste=False)
-        ajustado = self.corp.stage_overlay(
-            top, curva, ajuste=True, desvios={"BBB": 30.0}, nota_ajuste="ejemplo",
-        )
+        fijo = self.corp.stage_overlay(top, curva)
+        ajustado = ajuste_oas.aplicar(fijo, {"BBB": 30.0}, "ejemplo")
         pd.testing.assert_series_equal(
             fijo["YieldTarget"].reset_index(drop=True),
             ajustado["YieldTarget"].reset_index(drop=True),
+            check_names=False,
         )
         diez = ajustado[ajustado["tenor"] == 10.0].iloc[0]
         self.assertAlmostEqual(diez.YieldTarget, 0.0585, places=6)
         self.assertAlmostEqual(diez.YieldTargetAjustado, 0.0615, places=6)
         self.assertAlmostEqual(diez.MinSpreadAjustado_bps, 195.0, places=6)
-        # Un desvío muy negativo no deja el spread por debajo de cero: el yield queda en Rf.
-        suelo = self.corp.stage_overlay(
-            top, curva, ajuste=True, desvios={"BBB": -10_000.0}, nota_ajuste="suelo",
-        )
+        suelo = ajuste_oas.aplicar(fijo, {"BBB": -10_000.0}, "suelo")
         self.assertAlmostEqual(suelo[suelo["tenor"] == 10.0].iloc[0].YieldTargetAjustado, 0.042, places=6)
 
     def test_la_mediana_de_la_serie_da_el_desvio_del_ejemplo(self):
@@ -261,7 +259,7 @@ class AjusteOasTests(unittest.TestCase):
         with mock.patch("contexto_mercado.fred_series.bajar_serie", boom):
             with mock.patch.dict(os.environ, {"FRED_API_KEY": SECRETO, "USAA_FRED_CACHE": "off"}):
                 with self.assertLogs("Contexto", level="WARNING") as logs:
-                    frame = self.corp.stage_overlay(top, curva, ajuste=True)
+                    frame = ajuste_oas.aplicar_si_corresponde(self.corp.stage_overlay(top, curva), ajuste=True)
         pd.testing.assert_series_equal(
             frame["YieldTarget"].reset_index(drop=True),
             frame["YieldTargetAjustado"].reset_index(drop=True),
@@ -274,28 +272,34 @@ class AjusteOasTests(unittest.TestCase):
     def test_el_informe_muestra_fijo_y_ajustado_solo_si_esta_encendido(self):
         top = self.corp.stage_weights(self._top())
         curva = self._curva()
-        fijo = self.corp.stage_overlay(top, curva, ajuste=False)
+        fijo = self.corp.stage_overlay(top, curva)
         resumen = self.corp.portfolio_summary(top, fijo)
         with tempfile.TemporaryDirectory() as tmp:
             salida = Path(tmp) / "credito.html"
             with mock.patch.object(self.corp, "HTML_OUTPUT_PATH", str(salida)):
                 self.corp.build_html_report(curva, [("Inicial", 1)], top, fijo, resumen, 0)
             apagado = salida.read_text(encoding="utf-8")
-            ajustado = self.corp.stage_overlay(
-                top, curva, ajuste=True, desvios={"BBB": 30.0}, nota_ajuste="ejemplo",
-            )
-            resumen_aj = self.corp.portfolio_summary(top, ajustado)
-            with mock.patch.object(self.corp, "HTML_OUTPUT_PATH", str(salida)):
-                self.corp.build_html_report(curva, [("Inicial", 1)], top, ajustado, resumen_aj, 0)
-            encendido = salida.read_text(encoding="utf-8")
+        ajustado = ajuste_oas.aplicar(fijo, {"BBB": 30.0}, "ejemplo")
+        envuelto = envolver(self.corp, ajuste=False)
+        resumen_aj = envuelto.portfolio_summary(top, ajustado)
+        encendido = inyectar_tabla(apagado, ajustado)
         self.assertNotIn("Yield mínimo: fijo y ajustado por OAS", apagado)
         self.assertEqual(apagado.count('class="plotly-graph-div"'), 6)
         self.assertIn("Yield mínimo: fijo y ajustado por OAS", encendido)
         self.assertIn("5.85%", encendido)
         self.assertIn("6.15%", encendido)
         self.assertEqual(encendido.count('class="plotly-graph-div"'), 6)
+        self.assertIn("<h2>Yield Target mínimo por emisor y tenor (%)</h2>", encendido)
         self.assertNotIn("Yield Target ajustado 10Y", resumen.index)
         self.assertIn("Yield Target ajustado 10Y", resumen_aj.index)
+
+    def test_corp_fr_es_identico_a_main(self):
+        resultado = subprocess.run(
+            ["git", "diff", "--exit-code", "origin/main", "--", "Corp_FR_Optimization.py"],
+            cwd=ROOT, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(resultado.returncode, 0, resultado.stdout)
+        self.assertEqual(resultado.stdout, "")
 
 
 class CliMargenesTests(unittest.TestCase):
