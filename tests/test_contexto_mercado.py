@@ -350,6 +350,7 @@ class EngancheTests(unittest.TestCase):
                 },
             ))
             texto = path.read_text(encoding="utf-8")
+            self.assertLess(texto.index("Visión de Isaac"), texto.index("Cómo le fue al mercado"))
             self.assertLess(texto.index("Cómo le fue al mercado"), texto.index("Márgenes de crédito"))
             self.assertLess(texto.index("Correlación acciones-bonos"), texto.index("Memoria entre corridas"))
             self.assertLess(texto.index("Memoria entre corridas"), texto.index("<h1>"))

@@ -20,8 +20,10 @@ from contexto_mercado.informe import componer_fragmentos, fragmento_html
 from contexto_mercado.informe_correlacion import fragmento_correlacion
 from contexto_mercado.informe_margenes import fragmento_margenes
 from contexto_mercado.informe_memoria import fragmento_memoria
+from contexto_mercado.informe_resumen import fragmento_resumen
 from contexto_mercado.margenes import construir_margenes
 from contexto_mercado.memoria import construir_memoria
+from contexto_mercado.resumen import redactar
 from contexto_mercado.periodos import hoy_nueva_york
 from contexto_mercado.precios import enmascarar
 from contexto_mercado.tablero import construir
@@ -82,48 +84,75 @@ def fragmentos_del_informe(
     descargador_fred=None,
     cache_fred=None,
 ) -> list[str]:
-    """Bloques que se anteponen: retornos, márgenes, correlación y memoria.
+    """Bloques que se anteponen. El resumen va primero; después, retornos, márgenes, correlación y memoria.
 
-    Los puntos 5 y 6 añaden aquí su fragmento. Un fallo de un bloque no quita los anteriores.
+    El punto 6 añade aquí su fragmento. Un fallo de un bloque no quita los anteriores.
+    El resumen solo lee los tableros ya armados: no pide precios ni FRED por su cuenta.
     """
     corte = hoy_nueva_york() if hasta is None else hasta
     tablero = construir(
         corte, inicio, fin, cache=cache, fetcher=fetcher, generado=generado, env=env,
     )
-    bloques = [fragmento_html(tablero)]
-    try:
-        margenes = construir_margenes(
+    margenes, error_margenes = _opcional(
+        "Márgenes de crédito omitidos",
+        lambda: construir_margenes(
             corte, inicio, fin, cache=cache_fred, descargador=descargador_fred, generado=generado, env=env,
-        )
-        bloques.append(fragmento_margenes(margenes))
-    except Exception as exc:  # noqa: BLE001 - el tablero de retornos ya está armado
-        log.warning("Márgenes de crédito omitidos: %s", enmascarar(exc, env))
-        bloques.append(
-            '<div id="margenes-credito"><p>Márgenes de crédito: n/d. '
-            f'{enmascarar(exc, env)}</p></div>'
-        )
-    try:
-        correlacion = construir_correlacion(
+        ),
+        env,
+    )
+    correlacion, error_correlacion = _opcional(
+        "Correlación y volatilidad omitidas",
+        lambda: construir_correlacion(
             corte, inicio, fin, cache=cache, fetcher=fetcher, descargador_fred=descargador_fred,
             cache_fred=cache_fred, generado=generado, env=env,
+        ),
+        env,
+    )
+    memoria, error_memoria = _opcional(
+        "Memoria entre corridas omitida",
+        lambda: construir_memoria(corte, cache=cache, fetcher=fetcher, generado=generado, env=env),
+        env,
+    )
+    bloques = [_resumen_o_aviso(tablero, margenes, correlacion, memoria, env)]
+    bloques.append(fragmento_html(tablero))
+    bloques.append(
+        fragmento_margenes(margenes) if margenes is not None else _aviso(
+            "margenes-credito", "Márgenes de crédito", error_margenes,
         )
-        bloques.append(fragmento_correlacion(correlacion))
-    except Exception as exc:  # noqa: BLE001 - los bloques anteriores ya están armados
-        log.warning("Correlación y volatilidad omitidas: %s", enmascarar(exc, env))
-        bloques.append(
-            '<div id="correlacion-vol"><p>Correlación y volatilidad: n/d. '
-            f'{enmascarar(exc, env)}</p></div>'
+    )
+    bloques.append(
+        fragmento_correlacion(correlacion) if correlacion is not None else _aviso(
+            "correlacion-vol", "Correlación y volatilidad", error_correlacion,
         )
-    try:
-        memoria = construir_memoria(corte, cache=cache, fetcher=fetcher, generado=generado, env=env)
-        bloques.append(fragmento_memoria(memoria))
-    except Exception as exc:  # noqa: BLE001 - los bloques anteriores ya están armados
-        log.warning("Memoria entre corridas omitida: %s", enmascarar(exc, env))
-        bloques.append(
-            '<div id="memoria-corridas"><p>Memoria entre corridas: n/d. '
-            f'{enmascarar(exc, env)}</p></div>'
+    )
+    bloques.append(
+        fragmento_memoria(memoria) if memoria is not None else _aviso(
+            "memoria-corridas", "Memoria entre corridas", error_memoria,
         )
+    )
     return bloques
+
+
+def _opcional(mensaje, funcion, env):
+    try:
+        return funcion(), ""
+    except Exception as exc:  # noqa: BLE001 - el bloque que falla no quita a los demás
+        detalle = enmascarar(exc, env)
+        log.warning("%s: %s", mensaje, detalle)
+        return None, detalle
+
+
+def _resumen_o_aviso(tablero, margenes, correlacion, memoria, env) -> str:
+    try:
+        return fragmento_resumen(redactar(tablero, margenes, correlacion, memoria, env=env))
+    except Exception as exc:  # noqa: BLE001 - el resumen no tumba el resto del informe
+        log.warning("Resumen omitido: %s", enmascarar(exc, env))
+        return _aviso("resumen-mercado", "Resumen", enmascarar(exc, env))
+
+
+def _aviso(identificador: str, titulo: str, detalle: str = "") -> str:
+    extra = f" {detalle}" if detalle else ""
+    return f'<div id="{identificador}"><p>{titulo}: n/d.{extra}</p></div>'
 
 
 def anteponer_si_activo(

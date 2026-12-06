@@ -8,11 +8,11 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from contexto_mercado.enganche import escribir_atomico
 from contexto_mercado.correlacion import construir_correlacion
 from contexto_mercado.informe import documento_de_fragmentos, fragmento_html
 from contexto_mercado.informe_correlacion import fragmento_correlacion
 from contexto_mercado.informe_margenes import fragmento_margenes
+from contexto_mercado.enganche import fragmentos_del_informe, escribir_atomico
 from contexto_mercado.informe_memoria import fragmento_memoria
 from contexto_mercado.margenes import construir_margenes
 from contexto_mercado.memoria import construir_memoria
@@ -30,15 +30,15 @@ def main(argv: list[str] | None = None) -> int:
     HTML y en el log.
     """
     parser = argparse.ArgumentParser(
-        description="Contexto de mercado: retornos, márgenes, correlación y memoria entre corridas.",
+        description="Contexto de mercado: resumen, retornos, márgenes, correlación y memoria entre corridas.",
     )
     parser.add_argument("--salida", default=SALIDA_POR_DEFECTO, help=f"HTML de salida (por defecto: {SALIDA_POR_DEFECTO})")
     parser.add_argument("--hasta", help="Corte de YTD, 1 mes, 3 meses y 12 meses (YYYY-MM-DD). Por defecto, hoy en Nueva York.")
     parser.add_argument("--inicio", help="Inicio del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --fin.")
     parser.add_argument("--fin", help="Fin del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --inicio.")
     parser.add_argument(
-        "--solo", choices=("todo", "retornos", "margenes", "correlacion_vol", "memoria"), default="todo",
-        help="Qué tablero escribir. Por defecto, los cuatro.",
+        "--solo", choices=("todo", "resumen", "retornos", "margenes", "correlacion_vol", "memoria"), default="todo",
+        help="Qué tablero escribir. Por defecto, el resumen y los cuatro bloques.",
     )
     args = parser.parse_args(argv)
     logging.basicConfig(
@@ -61,21 +61,27 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     titulos = {
         "todo": "Contexto de mercado",
+        "resumen": "Resumen",
         "retornos": "Cómo le fue al mercado",
         "margenes": "Márgenes de crédito",
         "correlacion_vol": "Correlación y volatilidad",
         "memoria": "Memoria entre corridas",
     }
     try:
-        bloques = []
-        if args.solo in {"todo", "retornos"}:
-            bloques.append(fragmento_html(construir(hasta, inicio, fin)))
-        if args.solo in {"todo", "margenes"}:
-            bloques.append(fragmento_margenes(construir_margenes(hasta, inicio, fin)))
-        if args.solo in {"todo", "correlacion_vol"}:
-            bloques.append(fragmento_correlacion(construir_correlacion(hasta, inicio, fin)))
-        if args.solo in {"todo", "memoria"}:
-            bloques.append(fragmento_memoria(construir_memoria(hasta)))
+        if args.solo == "todo":
+            bloques = fragmentos_del_informe(hasta, inicio, fin)
+        elif args.solo == "resumen":
+            bloques = fragmentos_del_informe(hasta, inicio, fin)[:1]
+        else:
+            bloques = []
+            if args.solo == "retornos":
+                bloques.append(fragmento_html(construir(hasta, inicio, fin)))
+            elif args.solo == "margenes":
+                bloques.append(fragmento_margenes(construir_margenes(hasta, inicio, fin)))
+            elif args.solo == "correlacion_vol":
+                bloques.append(fragmento_correlacion(construir_correlacion(hasta, inicio, fin)))
+            elif args.solo == "memoria":
+                bloques.append(fragmento_memoria(construir_memoria(hasta)))
         escribir_atomico(Path(args.salida), documento_de_fragmentos(titulos[args.solo], bloques))
     except Exception as exc:  # noqa: BLE001 - el CLI informa y no escupe una traza con claves
         print(f"No se pudo escribir el tablero: {enmascarar(exc)}", file=sys.stderr)

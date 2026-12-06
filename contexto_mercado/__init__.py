@@ -12,10 +12,12 @@ Punto 3: correlación SPY–IEF / SPY–TLT y VIX, detrás de los márgenes.
 Punto 4: memoria entre corridas, detrás de la correlación. Lee los JSON y el
 HTML que el pipeline ya guardó.
 
-Los puntos 5 y 6 entran como módulos hermanos y se concatenan en
+Punto 5: resumen automático arriba del informe, antes de los retornos.
+Reglas fijas sobre los bloques 1 a 4, sin modelo de lenguaje.
+
+El punto 6 entra como módulo hermano y se concatena en
 ``informe.componer_fragmentos``:
 
-- resumen automático
 - curvas de Alemania y Reino Unido, con matriz de monedas
 """
 

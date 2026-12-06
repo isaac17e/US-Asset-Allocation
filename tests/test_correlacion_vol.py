@@ -178,6 +178,7 @@ class OrdenYNumerosTests(unittest.TestCase):
             generado="2026-12-06T15:00:00-05:00",
         )
         html = "\n".join(bloques)
+        self.assertLess(html.index("Visión de Isaac"), html.index("Cómo le fue al mercado"))
         self.assertLess(html.index("Cómo le fue al mercado"), html.index("Márgenes de crédito"))
         self.assertLess(html.index("Márgenes de crédito"), html.index("Correlación acciones-bonos"))
         self.assertLess(html.index("Correlación acciones-bonos"), html.index("Memoria entre corridas"))
