@@ -19,7 +19,9 @@ from contexto_mercado.correlacion import construir_correlacion
 from contexto_mercado.informe import componer_fragmentos, fragmento_html
 from contexto_mercado.informe_correlacion import fragmento_correlacion
 from contexto_mercado.informe_margenes import fragmento_margenes
+from contexto_mercado.informe_memoria import fragmento_memoria
 from contexto_mercado.margenes import construir_margenes
+from contexto_mercado.memoria import construir_memoria
 from contexto_mercado.periodos import hoy_nueva_york
 from contexto_mercado.precios import enmascarar
 from contexto_mercado.tablero import construir
@@ -80,9 +82,9 @@ def fragmentos_del_informe(
     descargador_fred=None,
     cache_fred=None,
 ) -> list[str]:
-    """Bloques que se anteponen: retornos, márgenes y correlación/volatilidad.
+    """Bloques que se anteponen: retornos, márgenes, correlación y memoria.
 
-    Los puntos 4 a 6 añaden aquí su fragmento. Un fallo de un bloque no quita los anteriores.
+    Los puntos 5 y 6 añaden aquí su fragmento. Un fallo de un bloque no quita los anteriores.
     """
     corte = hoy_nueva_york() if hasta is None else hasta
     tablero = construir(
@@ -110,6 +112,15 @@ def fragmentos_del_informe(
         log.warning("Correlación y volatilidad omitidas: %s", enmascarar(exc, env))
         bloques.append(
             '<div id="correlacion-vol"><p>Correlación y volatilidad: n/d. '
+            f'{enmascarar(exc, env)}</p></div>'
+        )
+    try:
+        memoria = construir_memoria(corte, cache=cache, fetcher=fetcher, generado=generado, env=env)
+        bloques.append(fragmento_memoria(memoria))
+    except Exception as exc:  # noqa: BLE001 - los bloques anteriores ya están armados
+        log.warning("Memoria entre corridas omitida: %s", enmascarar(exc, env))
+        bloques.append(
+            '<div id="memoria-corridas"><p>Memoria entre corridas: n/d. '
             f'{enmascarar(exc, env)}</p></div>'
         )
     return bloques

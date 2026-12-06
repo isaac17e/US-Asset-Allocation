@@ -9,11 +9,12 @@ vive en ``ajuste_oas`` y se corre con ``python -m contexto_mercado.credito_oas``
 
 Punto 3: correlación SPY–IEF / SPY–TLT y VIX, detrás de los márgenes.
 
-Los puntos 4 a 6 entran como módulos hermanos y se concatenan en
+Punto 4: memoria entre corridas, detrás de la correlación. Lee los JSON y el
+HTML que el pipeline ya guardó.
+
+Los puntos 5 y 6 entran como módulos hermanos y se concatenan en
 ``informe.componer_fragmentos``:
 
-- correlación acciones-bonos con VIX
-- memoria entre corridas
 - resumen automático
 - curvas de Alemania y Reino Unido, con matriz de monedas
 """

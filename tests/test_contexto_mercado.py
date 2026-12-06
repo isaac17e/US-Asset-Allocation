@@ -342,10 +342,17 @@ class EngancheTests(unittest.TestCase):
                 path, hasta=CORTE, cache=price_cache.PriceCache(None), fetcher=fetch,
                 generado="2026-12-06T12:00:00-05:00",
                 descargador_fred=_fred_plano, cache_fred=FredCache(None),
+                env={
+                    "PORTFOLIO_OUT_DIR": str(Path(tmp) / "port"),
+                    "UNIVERSE_OUT_DIR": str(Path(tmp) / "uni"),
+                    "USAA_MEMORIA_DIR": str(Path(tmp) / "mem"),
+                    "USAA_FRED_CACHE": "off",
+                },
             ))
             texto = path.read_text(encoding="utf-8")
             self.assertLess(texto.index("Cómo le fue al mercado"), texto.index("Márgenes de crédito"))
-            self.assertLess(texto.index("Márgenes de crédito"), texto.index("<h1>"))
+            self.assertLess(texto.index("Correlación acciones-bonos"), texto.index("Memoria entre corridas"))
+            self.assertLess(texto.index("Memoria entre corridas"), texto.index("<h1>"))
             self.assertEqual(quitar_tablero(texto), original)
             self.assertEqual(texto.count(MARCA_FIN), 1)
 
@@ -528,6 +535,9 @@ class CliTests(unittest.TestCase):
             entorno = {
                 "USAA_PRICE_CACHE": "off", "USAA_PRICE_SOURCE": "fmp", "FMP_API_KEY": SECRETO,
                 "USAA_FRED_CACHE": "off",
+                "PORTFOLIO_OUT_DIR": str(Path(tmp) / "port"),
+                "UNIVERSE_OUT_DIR": str(Path(tmp) / "uni"),
+                "USAA_MEMORIA_DIR": str(Path(tmp) / "mem"),
             }
             with mock.patch.dict(os.environ, entorno):
                 with mock.patch("contexto_mercado.precios.fetch_yahoo_adjusted_close", fetch):

@@ -93,7 +93,7 @@ Outputs: console funnel and ranking, a Refinitiv checklist (buy if YTW ≥ targe
 
 ## 3. How the market did (`contexto_mercado`)
 
-Spanish dashboard **Cómo le fue al mercado**: total returns (Yahoo adjusted close) by region, sector, style, bonds, real estate and commodities. It is point 1 of the market-context package; later blocks (credit spreads, equity-bond correlation, run memory, a written summary, German and UK curves) plug in beside it.
+Spanish dashboard **Cómo le fue al mercado**: total returns (Yahoo adjusted close) by region, sector, style, bonds, real estate and commodities. Points 1 to 4 of the market-context package are this board, credit spreads, equity-bond correlation and run memory. A written summary and German and UK curves are still to come.
 
 `US Asset Manager.py` prepends the boards to the HTML it just wrote, and therefore to the PDF when `REPORT_PDF=1`. The credit script does not: `python -m contexto_mercado.credito_oas` does. They are not part of the optimizer. The credit ranking's fixed yields stay as they were unless that command is run with the OAS switch on. `USAA_CONTEXTO_MERCADO=off` skips the insert. A failed ticker or FRED series is named in the report and in the log; the report is still written. API keys are masked in those messages.
 
@@ -104,6 +104,7 @@ python -m contexto_mercado
 python -m contexto_mercado --solo retornos
 python -m contexto_mercado --solo margenes
 python -m contexto_mercado --solo correlacion_vol
+python -m contexto_mercado --solo memoria
 python -m contexto_mercado --hasta 2026-06-30 --inicio 2025-01-02 --fin 2025-12-31 --salida como_le_fue_al_mercado.html
 ```
 
@@ -120,6 +121,18 @@ Download is the public CSV `https://fred.stlouisfed.org/graph/fredgraph.csv?id=.
 The third block is the rolling Pearson correlation of daily returns, SPY versus IEF (7–10 year Treasuries, the reference pair; both are already in the master list) and versus TLT (long Treasuries, also in the list), in 63- and 252-session windows. It plots up to about ten years when the prices exist, and shows the latest value and its change over the same windows as the return board. VIX comes from Yahoo `^VIX`, with FRED `VIXCLS` as fallback: level, change, percentile and a chart. The 21-day realized volatility of SPY (daily standard deviation times √252) sits next to it. A short Spanish note describes what a negative or positive correlation means for a mix, and, if `portfolio_latest.json` exists, prints the portfolio volatility that run already stored. It does not recompute the optimizer or the credit screen.
 
 ETFs are the ones already in `MASTER_ETF_LIST`, except **EWU** (iShares MSCI United Kingdom), the liquid proxy for the UK because the master list has no UK equity ETF. Large cap is SPY (S&P 500) and small cap is IWM (Russell 2000). The full map, including that note, is `contexto_mercado/catalogo.py`. Megatrend ETFs (SMH, ARKK, and the rest) are left out: they are not a region, GICS sector, style, bond, real-estate or commodity sleeve.
+
+### Run memory
+
+The fourth block, **Memoria entre corridas**, reads the JSON the two pipelines already write and copies a snapshot into `USAA_MEMORIA_DIR` (default `/workspace/pipeline/memoria`, one JSON file per run). It does not recompute weights or metrics. Per profile it shows which ETFs entered or left, the largest weight changes, and the change in expected return, volatility and Sharpe when those fields are in the file. For credit it shows which issuers entered or left and how the minimum yields moved.
+
+Those minimum yields are not in `corp_fr_*.json`. They are read from the heatmap in the latest `reporte_portafolio_renta_fija.html` (`USAA_CREDITO_HTML` points somewhere else) and kept in the memory folder only when that HTML matches a credit JSON that is already on disk and is at least as new as the HTML. If the HTML is missing, does not match, or was overwritten before this block ran, the cell is `n/d` and the report says so. The credit script writes its JSON after the HTML, so the run in progress is archived the next time the block is built.
+
+**Cómo le habría ido al portafolio recomendado anterior** applies the previous run's weights to Yahoo adjusted closes from that date through `--hasta`: buy-and-hold, and a monthly rebalance back to the same weights. SPY and a 60/40 SPY–AGG mix (both in the master list) are the benchmarks. Several past runs are a table. The note in the report says it is a simulation without costs. With nothing saved yet, the block says **Sin corrida anterior** and the report still gets written.
+
+```bash
+python -m contexto_mercado --solo memoria
+```
 
 ## Pipeline JSON
 

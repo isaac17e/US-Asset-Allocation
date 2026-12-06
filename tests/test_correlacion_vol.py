@@ -169,12 +169,19 @@ class OrdenYNumerosTests(unittest.TestCase):
         bloques = fragmentos_del_informe(
             CORTE, cache=PriceCache(None), fetcher=precios,
             descargador_fred=fred, cache_fred=FredCache(None),
-            env={"PORTFOLIO_OUT_DIR": "/tmp/no-existe-correlacion", "USAA_FRED_CACHE": "off"},
+            env={
+                "PORTFOLIO_OUT_DIR": "/tmp/no-existe-correlacion",
+                "UNIVERSE_OUT_DIR": "/tmp/no-existe-universo",
+                "USAA_MEMORIA_DIR": "/tmp/no-existe-memoria",
+                "USAA_FRED_CACHE": "off",
+            },
             generado="2026-12-06T15:00:00-05:00",
         )
         html = "\n".join(bloques)
         self.assertLess(html.index("Cómo le fue al mercado"), html.index("Márgenes de crédito"))
         self.assertLess(html.index("Márgenes de crédito"), html.index("Correlación acciones-bonos"))
+        self.assertLess(html.index("Correlación acciones-bonos"), html.index("Memoria entre corridas"))
+        self.assertIn("Sin corrida anterior.", html)
 
     def test_no_cambia_el_solve_ni_el_overlay_de_credito(self):
         corp = _load("corp_fr_corr", "Corp_FR_Optimization.py")
