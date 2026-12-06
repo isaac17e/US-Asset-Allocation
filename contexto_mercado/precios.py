@@ -71,7 +71,10 @@ def descargar_precios(
             raise RuntimeError(texto) from None
 
     unicos = tuple(dict.fromkeys(tickers))
-    log.info("Precios de contexto: pidiendo %d tickers a Yahoo.", len(unicos))
+    log.info(
+        "Precios de contexto: %d %s en Yahoo.",
+        len(unicos), "ticker" if len(unicos) == 1 else "tickers",
+    )
     series: dict[str, pd.Series] = {}
     avisos: list[str] = []
     for ticker in unicos:

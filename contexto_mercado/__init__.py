@@ -3,10 +3,13 @@
 Punto 1: tablero «Cómo le fue al mercado» (retornos por región, sector,
 estilo, bonos, bienes raíces y materias primas).
 
-Los puntos 2 a 6 entran como módulos hermanos y se concatenan en
-``informe.componer_fragmentos``, sin tocar el optimizador ni el crédito:
+Punto 2: márgenes de crédito FRED (nivel, cambios, percentil y evolución),
+detrás del tablero de retornos. El ajuste del yield mínimo del screener
+vive en ``ajuste_oas`` y está apagado por defecto.
 
-- márgenes de crédito (FRED)
+Los puntos 3 a 6 entran como módulos hermanos y se concatenan en
+``informe.componer_fragmentos``:
+
 - correlación acciones-bonos con VIX
 - memoria entre corridas
 - resumen automático

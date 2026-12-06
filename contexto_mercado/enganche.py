@@ -16,6 +16,8 @@ from pathlib import Path
 from typing import Mapping, Optional
 
 from contexto_mercado.informe import componer_fragmentos, fragmento_html
+from contexto_mercado.informe_margenes import fragmento_margenes
+from contexto_mercado.margenes import construir_margenes
 from contexto_mercado.periodos import hoy_nueva_york
 from contexto_mercado.precios import enmascarar
 from contexto_mercado.tablero import construir
@@ -73,21 +75,30 @@ def fragmentos_del_informe(
     fetcher: Optional[Fetcher] = None,
     generado: str | None = None,
     env: Mapping[str, str] | None = None,
+    descargador_fred=None,
+    cache_fred=None,
 ) -> list[str]:
-    """Bloques que se anteponen, en orden. Hoy solo está el tablero de retornos.
+    """Bloques que se anteponen, en orden: retornos y, después, márgenes de crédito.
 
-    El punto 2 y los siguientes añaden aquí su fragmento, sin cambiar este.
+    Los puntos 3 a 6 añaden aquí su fragmento. Un fallo de FRED no quita el de retornos.
     """
+    corte = hoy_nueva_york() if hasta is None else hasta
     tablero = construir(
-        hoy_nueva_york() if hasta is None else hasta,
-        inicio,
-        fin,
-        cache=cache,
-        fetcher=fetcher,
-        generado=generado,
-        env=env,
+        corte, inicio, fin, cache=cache, fetcher=fetcher, generado=generado, env=env,
     )
-    return [fragmento_html(tablero)]
+    bloques = [fragmento_html(tablero)]
+    try:
+        margenes = construir_margenes(
+            corte, inicio, fin, cache=cache_fred, descargador=descargador_fred, generado=generado, env=env,
+        )
+        bloques.append(fragmento_margenes(margenes))
+    except Exception as exc:  # noqa: BLE001 - el tablero de retornos ya está armado
+        log.warning("Márgenes de crédito omitidos: %s", enmascarar(exc, env))
+        bloques.append(
+            '<div id="margenes-credito"><p>Márgenes de crédito: n/d. '
+            f'{enmascarar(exc, env)}</p></div>'
+        )
+    return bloques
 
 
 def anteponer_si_activo(
@@ -100,6 +111,8 @@ def anteponer_si_activo(
     fetcher: Optional[Fetcher] = None,
     generado: str | None = None,
     env: Mapping[str, str] | None = None,
+    descargador_fred=None,
+    cache_fred=None,
 ) -> bool:
     """Inserta el tablero en ``ruta``. Devuelve True si escribió el archivo.
 
@@ -118,6 +131,7 @@ def anteponer_si_activo(
         fragmento = componer_fragmentos(
             fragmentos_del_informe(
                 hasta, inicio, fin, cache=cache, fetcher=fetcher, generado=generado, env=env,
+                descargador_fred=descargador_fred, cache_fred=cache_fred,
             )
         )
         nuevo = insertar_en_html(original, fragmento)

@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import price_cache  # noqa: E402
+from contexto_mercado.fred_series import FredCache  # noqa: E402
 from contexto_mercado.catalogo import CATALOGO, tickers_unicos  # noqa: E402
 from contexto_mercado.cli import main  # noqa: E402
 from contexto_mercado.enganche import (  # noqa: E402
@@ -77,6 +78,13 @@ def _serie_manual() -> pd.Series:
 def _laborables(inicio: date, fin: date, nivel: float = 100.0) -> pd.Series:
     indice = pd.bdate_range(inicio, fin)
     return pd.Series(nivel + np.arange(len(indice), dtype=float), index=indice)
+
+
+def _fred_plano(series_id, inicio, fin, env=None):
+    """Serie FRED de mentira, larga, para no salir a la red."""
+    indice = pd.bdate_range("2014-01-02", fin)
+    nivel = 4.0 if str(series_id).startswith("DGS") else 1.2
+    return pd.Series(nivel, index=indice, name=series_id)
 
 
 class PeriodoTests(unittest.TestCase):
@@ -333,9 +341,11 @@ class EngancheTests(unittest.TestCase):
             self.assertTrue(anteponer_si_activo(
                 path, hasta=CORTE, cache=price_cache.PriceCache(None), fetcher=fetch,
                 generado="2026-12-06T12:00:00-05:00",
+                descargador_fred=_fred_plano, cache_fred=FredCache(None),
             ))
             texto = path.read_text(encoding="utf-8")
-            self.assertLess(texto.index("Cómo le fue al mercado"), texto.index("<h1>"))
+            self.assertLess(texto.index("Cómo le fue al mercado"), texto.index("Márgenes de crédito"))
+            self.assertLess(texto.index("Márgenes de crédito"), texto.index("<h1>"))
             self.assertEqual(quitar_tablero(texto), original)
             self.assertEqual(texto.count(MARCA_FIN), 1)
 
@@ -515,17 +525,21 @@ class CliTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             salida = Path(tmp) / "tablero.html"
-            entorno = {"USAA_PRICE_CACHE": "off", "USAA_PRICE_SOURCE": "fmp", "FMP_API_KEY": SECRETO}
+            entorno = {
+                "USAA_PRICE_CACHE": "off", "USAA_PRICE_SOURCE": "fmp", "FMP_API_KEY": SECRETO,
+                "USAA_FRED_CACHE": "off",
+            }
             with mock.patch.dict(os.environ, entorno):
                 with mock.patch("contexto_mercado.precios.fetch_yahoo_adjusted_close", fetch):
-                    with self.assertLogs("Contexto", level="WARNING"):
-                        with contextlib.redirect_stdout(io.StringIO()):
-                            codigo = main([
-                                "--salida", str(salida),
-                                "--hasta", "2025-12-31",
-                                "--inicio", "2025-01-02",
-                                "--fin", "2025-12-31",
-                            ])
+                    with mock.patch("contexto_mercado.fred_series.bajar_serie", _fred_plano):
+                        with self.assertLogs("Contexto", level="WARNING"):
+                            with contextlib.redirect_stdout(io.StringIO()):
+                                codigo = main([
+                                    "--salida", str(salida),
+                                    "--hasta", "2025-12-31",
+                                    "--inicio", "2025-01-02",
+                                    "--fin", "2025-12-31",
+                                ])
             self.assertEqual(codigo, 0)
             html = salida.read_text(encoding="utf-8")
             self.assertIn("Cómo le fue al mercado", html)

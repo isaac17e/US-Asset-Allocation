@@ -81,22 +81,37 @@ Prices: Yahoo Finance (`yfinance`) is the primary source and FMP is only a fallb
 5. **Credit score**: weighted Z-scores of coverage, leverage, FCF growth and rating; top `TOP_N` (25) issuers selected. Set the range with `RATING_CEILING` and `RATING_FLOOR` (e.g. `"BBB"` and `"B+"` keep BBB, BBB-, BB+, BB, BB-, B+); or give an exact list in `RATING_SELECTION`, which overrides them; all `None` keeps everything. Z-scores are computed over the whole universe before this filter. Minimum spreads per rating letter live in `MIN_SPREAD_BPS_BY_BUCKET` (BB 250 bp, B 400 bp are indicative).
 6. **Weights and target yield**: Equal and Score weighting (15% cap); minimum yield for 3/5/10 years = `Rf + rating spread + tenor premium + score adjustment`.
 
-Outputs: console funnel and ranking, a Refinitiv checklist (buy if YTW ≥ target and OAS ≥ minimum), `reporte_portafolio_renta_fija.html` and the universe JSON.
+Optional, **off by default**: move that minimum with the market OAS. `USAA_OAS_MERCADO=on` or `--oas-mercado` adds, in basis points, the gap between the ICE BofA OAS of the issuer's rating bucket and a reference (by default the median of the last 5 years, `USAA_OAS_VENTANA_ANIOS` from 5 to 10, or `USAA_OAS_REFERENCIA=YYYY-MM-DD`). The adjusted spread is floored at 0. The fixed minimum is kept beside it. If FRED fails, the adjusted figure equals the fixed one and the report says so. With the switch off, the yields are the ones above.
+
+```bash
+USAA_OAS_MERCADO=off python Corp_FR_Optimization.py
+python Corp_FR_Optimization.py --oas-mercado
+```
+
+Outputs: console funnel and ranking, a Refinitiv checklist (buy if YTW ≥ target and OAS ≥ minimum; when the switch is on, the checklist also prints the OAS-adjusted target), `reporte_portafolio_renta_fija.html` and the universe JSON.
 
 ## 3. How the market did (`contexto_mercado`)
 
 Spanish dashboard **Cómo le fue al mercado**: total returns (Yahoo adjusted close) by region, sector, style, bonds, real estate and commodities. It is point 1 of the market-context package; later blocks (credit spreads, equity-bond correlation, run memory, a written summary, German and UK curves) plug in beside it.
 
-Running either pipeline prepends the board to the HTML it just wrote, and therefore to the PDF when `REPORT_PDF=1`. The board is not part of the optimizer or the credit ranking: their numbers stay as they were. `USAA_CONTEXTO_MERCADO=off` skips the insert. A ticker that fails is named in the report and in the log; the report is still written. API keys are masked in those messages.
+Running either pipeline prepends the boards to the HTML it just wrote, and therefore to the PDF when `REPORT_PDF=1`. They are not part of the optimizer. The credit ranking's fixed yields stay as they were unless `USAA_OAS_MERCADO` is on. `USAA_CONTEXTO_MERCADO=off` skips the insert. A failed ticker or FRED series is named in the report and in the log; the report is still written. API keys are masked in those messages.
 
 On its own:
 
 ```bash
 python -m contexto_mercado
+python -m contexto_mercado --solo retornos
+python -m contexto_mercado --solo margenes
 python -m contexto_mercado --hasta 2026-06-30 --inicio 2025-01-02 --fin 2025-12-31 --salida como_le_fue_al_mercado.html
 ```
 
-Columns are YTD, 1 month, 3 months and 12 months, closed on `--hasta` (default: today's date in New York). `--inicio` and `--fin` together add a **Personalizado** column; both flags are required. Months are calendar months. YTD starts from the last close of the previous year. Prices use the same on-disk cache as the optimizer (`USAA_PRICE_CACHE_DIR`, `USAA_PRICE_CACHE=off` to disable). This board does not call FMP or Polygon, even if `USAA_PRICE_SOURCE` says otherwise.
+Return columns are YTD, 1 month, 3 months and 12 months, closed on `--hasta` (default: today's date in New York). `--inicio` and `--fin` together add a **Personalizado** column; both flags are required. Months are calendar months. YTD starts from the last close of the previous year. Prices use the same on-disk cache as the optimizer (`USAA_PRICE_CACHE_DIR`, `USAA_PRICE_CACHE=off` to disable). This board does not call FMP or Polygon, even if `USAA_PRICE_SOURCE` says otherwise.
+
+### Credit spreads
+
+The second block, **Márgenes de crédito**, is the ICE BofA OAS (IG total, AAA, AA, A, BBB, HY total, BB, B, CCC) plus the 3/5/10-year Treasury (`DGS3`, `DGS5`, `DGS10`). OAS is shown in basis points; Treasury yields in percent; changes of both in basis points. There is a percentile versus the last 5 to 10 years and an SVG of the path. FRED has published only about three years of these OAS series since April 2026, so that percentile is `n/d` until the history reaches five years, and the report says so. The Treasury series still have a long history.
+
+Download is the public CSV `https://fred.stlouisfed.org/graph/fredgraph.csv?id=...` (no key). If `FRED_API_KEY` is set, the observations API is tried first and the CSV is the fallback; the key is masked in logs. Series are cached under `/workspace/pipeline/state/fred` (`USAA_FRED_CACHE_DIR`, `USAA_FRED_CACHE=off` to disable).
 
 ETFs are the ones already in `MASTER_ETF_LIST`, except **EWU** (iShares MSCI United Kingdom), the liquid proxy for the UK because the master list has no UK equity ETF. Large cap is SPY (S&P 500) and small cap is IWM (Russell 2000). The full map, including that note, is `contexto_mercado/catalogo.py`. Megatrend ETFs (SMH, ARKK, and the rest) are left out: they are not a region, GICS sector, style, bond, real-estate or commodity sleeve.
 

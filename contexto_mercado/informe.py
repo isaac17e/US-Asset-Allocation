@@ -88,14 +88,20 @@ def fragmento_html(tablero: Tablero) -> str:
 
 
 def documento_html(tablero: Tablero) -> str:
-    """Página completa, para el CLI."""
+    """Página completa del tablero de retornos."""
+    return documento_de_fragmentos("Cómo le fue al mercado", [fragmento_html(tablero)])
+
+
+def documento_de_fragmentos(titulo: str, fragmentos: Iterable[str]) -> str:
+    """Página con uno o más bloques de contexto, en el orden recibido."""
+    cuerpo = componer_fragmentos(fragmentos)
     return f"""<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cómo le fue al mercado</title>
+<title>{html.escape(titulo)}</title>
 <style>body {{ margin:0; background:#f6f7f9; }}</style>
 </head><body>
-{fragmento_html(tablero)}
+{cuerpo}
 </body></html>
 """
 

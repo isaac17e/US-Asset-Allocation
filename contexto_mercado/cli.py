@@ -9,7 +9,9 @@ from datetime import date
 from pathlib import Path
 
 from contexto_mercado.enganche import escribir_atomico
-from contexto_mercado.informe import documento_html
+from contexto_mercado.informe import documento_de_fragmentos, fragmento_html
+from contexto_mercado.informe_margenes import fragmento_margenes
+from contexto_mercado.margenes import construir_margenes
 from contexto_mercado.periodos import hoy_nueva_york
 from contexto_mercado.precios import enmascarar
 from contexto_mercado.tablero import construir
@@ -24,12 +26,13 @@ def main(argv: list[str] | None = None) -> int:
     HTML y en el log.
     """
     parser = argparse.ArgumentParser(
-        description="Tablero «Cómo le fue al mercado»: retornos por región, sector, estilo, bonos, bienes raíces y materias primas.",
+        description="Contexto de mercado: retornos por clase de activo y márgenes de crédito (FRED).",
     )
     parser.add_argument("--salida", default=SALIDA_POR_DEFECTO, help=f"HTML de salida (por defecto: {SALIDA_POR_DEFECTO})")
     parser.add_argument("--hasta", help="Corte de YTD, 1 mes, 3 meses y 12 meses (YYYY-MM-DD). Por defecto, hoy en Nueva York.")
     parser.add_argument("--inicio", help="Inicio del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --fin.")
     parser.add_argument("--fin", help="Fin del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --inicio.")
+    parser.add_argument("--solo", choices=("todo", "retornos", "margenes"), default="todo", help="Qué tablero escribir. Por defecto, los dos.")
     args = parser.parse_args(argv)
     logging.basicConfig(
         level=logging.INFO,
@@ -49,9 +52,18 @@ def main(argv: list[str] | None = None) -> int:
     if inicio is not None and fin is not None and inicio > fin:
         print("La fecha de inicio es posterior a la de fin.", file=sys.stderr)
         return 2
+    titulos = {
+        "todo": "Contexto de mercado",
+        "retornos": "Cómo le fue al mercado",
+        "margenes": "Márgenes de crédito",
+    }
     try:
-        tablero = construir(hasta, inicio, fin)
-        escribir_atomico(Path(args.salida), documento_html(tablero))
+        bloques = []
+        if args.solo in {"todo", "retornos"}:
+            bloques.append(fragmento_html(construir(hasta, inicio, fin)))
+        if args.solo in {"todo", "margenes"}:
+            bloques.append(fragmento_margenes(construir_margenes(hasta, inicio, fin)))
+        escribir_atomico(Path(args.salida), documento_de_fragmentos(titulos[args.solo], bloques))
     except Exception as exc:  # noqa: BLE001 - el CLI informa y no escupe una traza con claves
         print(f"No se pudo escribir el tablero: {enmascarar(exc)}", file=sys.stderr)
         return 1
