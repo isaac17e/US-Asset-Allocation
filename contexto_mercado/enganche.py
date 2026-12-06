@@ -1,0 +1,145 @@
+"""Antepone el tablero a un HTML ya escrito, sin reescribir el resto del archivo.
+
+El optimizador y el screener de crédito generan su informe y, después, llaman
+a ``anteponer_si_activo``. Si el tablero falla, el archivo original se queda
+como estaba. ``USAA_CONTEXTO_MERCADO=off`` no lo inserta.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+import tempfile
+from datetime import date
+from pathlib import Path
+from typing import Mapping, Optional
+
+from contexto_mercado.informe import componer_fragmentos, fragmento_html
+from contexto_mercado.periodos import hoy_nueva_york
+from contexto_mercado.precios import enmascarar
+from contexto_mercado.tablero import construir
+from price_cache import Fetcher, PriceCache
+
+log = logging.getLogger("Contexto")
+
+MARCA_INICIO = "<!-- contexto-mercado:inicio -->"
+MARCA_FIN = "<!-- contexto-mercado:fin -->"
+_APAGADO = {"off", "0", "false", "no"}
+_BLOQUE = re.compile(
+    "\n?" + re.escape(MARCA_INICIO) + r".*?" + re.escape(MARCA_FIN) + "\n?",
+    re.DOTALL,
+)
+_BODY = re.compile(r"<body[^>]*>", re.IGNORECASE)
+INTERRUPTOR = "USAA_CONTEXTO_MERCADO"
+
+
+def activo(env: Mapping[str, str] | None = None) -> bool:
+    """El tablero se inserta salvo que ``USAA_CONTEXTO_MERCADO`` esté apagado."""
+    origen = os.environ if env is None else env
+    return str(origen.get(INTERRUPTOR, "on")).strip().lower() not in _APAGADO
+
+
+def quitar_tablero(html: str) -> str:
+    """Deja el HTML como antes de insertar el tablero, aunque se haya insertado más de una vez."""
+    previo = None
+    actual = html
+    while previo != actual:
+        previo = actual
+        actual = _BLOQUE.sub("", actual, count=1)
+    return actual
+
+
+def insertar_en_html(html: str, fragmento: str) -> str:
+    """Pega el fragmento justo después de ``<body>``. Si ya había tablero, lo reemplaza.
+
+    Lo que queda fuera de las marcas no se toca.
+    """
+    limpio = quitar_tablero(html) if MARCA_INICIO in html else html
+    bloque = f"\n{MARCA_INICIO}\n{fragmento.strip()}\n{MARCA_FIN}\n"
+    coincidencia = _BODY.search(limpio)
+    if coincidencia is None:
+        return bloque + limpio
+    corte = coincidencia.end()
+    return limpio[:corte] + bloque + limpio[corte:]
+
+
+def fragmentos_del_informe(
+    hasta: date | None = None,
+    inicio: date | None = None,
+    fin: date | None = None,
+    *,
+    cache: PriceCache | None = None,
+    fetcher: Optional[Fetcher] = None,
+    generado: str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> list[str]:
+    """Bloques que se anteponen, en orden. Hoy solo está el tablero de retornos.
+
+    El punto 2 y los siguientes añaden aquí su fragmento, sin cambiar este.
+    """
+    tablero = construir(
+        hoy_nueva_york() if hasta is None else hasta,
+        inicio,
+        fin,
+        cache=cache,
+        fetcher=fetcher,
+        generado=generado,
+        env=env,
+    )
+    return [fragmento_html(tablero)]
+
+
+def anteponer_si_activo(
+    ruta: str | os.PathLike[str],
+    *,
+    hasta: date | None = None,
+    inicio: date | None = None,
+    fin: date | None = None,
+    cache: PriceCache | None = None,
+    fetcher: Optional[Fetcher] = None,
+    generado: str | None = None,
+    env: Mapping[str, str] | None = None,
+) -> bool:
+    """Inserta el tablero en ``ruta``. Devuelve True si escribió el archivo.
+
+    Nunca lanza por un ticker ni por un fallo del propio tablero: avisa y deja
+    el informe original intacto.
+    """
+    if not activo(env):
+        log.info("Tablero de mercado desactivado (%s=off).", INTERRUPTOR)
+        return False
+    path = Path(ruta)
+    if not path.is_file():
+        log.warning("No hay informe en %s; no se antepone el tablero.", path)
+        return False
+    try:
+        original = path.read_text(encoding="utf-8")
+        fragmento = componer_fragmentos(
+            fragmentos_del_informe(
+                hasta, inicio, fin, cache=cache, fetcher=fetcher, generado=generado, env=env,
+            )
+        )
+        nuevo = insertar_en_html(original, fragmento)
+        if nuevo == original:
+            return False
+        escribir_atomico(path, nuevo)
+    except Exception as exc:  # noqa: BLE001 - el informe de asignación ya está escrito
+        log.warning("Tablero de mercado omitido: %s", enmascarar(exc, env))
+        return False
+    log.info("Tablero de mercado antepuesto a %s.", path)
+    return True
+
+
+def escribir_atomico(path: Path, text: str) -> None:
+    """Escribe el HTML entero y lo sustituye de una vez. Si falla, el archivo previo sigue."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporal = tempfile.mkstemp(dir=str(path.parent), prefix=".tmp_", suffix=".html")
+    tmp = Path(temporal)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()

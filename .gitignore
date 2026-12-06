@@ -11,6 +11,8 @@ __pycache__/
 /reporte_portafolio_renta_fija.pdf
 /portfolio_dashboard.html
 /portfolio_dashboard.pdf
+/como_le_fue_al_mercado.html
+/como_le_fue_al_mercado.pdf
 
 # graphify: versionar solo graph.json, GRAPH_REPORT.md y manifest.json
 graphify-out/graph.html

@@ -161,6 +161,7 @@ from fredapi import Fred
 from scipy.interpolate import CubicSpline, PchipInterpolator
 
 import pipeline_io
+from contexto_mercado.enganche import anteponer_si_activo
 from fmp_client import APIAuthorizationError, APIError, redact_secrets
 from fmp_client import FMPClient as _FMPTransport
 
@@ -1106,6 +1107,12 @@ def run_pipeline() -> None:
     print_refinitiv_instructions(top, overlay)
 
     path = build_html_report(curve, funnel, top, overlay, summary, fmp.n_calls)
+    # El tablero se antepone al HTML ya escrito, antes del PDF. No cambia el ranking ni los yields.
+    # USAA_CONTEXTO_MERCADO=off lo salta. Un fallo aquí no tumba el informe.
+    try:
+        anteponer_si_activo(path)
+    except Exception as exc:  # noqa: BLE001 - el tablero es opcional
+        log.warning("Tablero de mercado omitido: %s", redact_secrets(exc))
     if os.getenv("REPORT_PDF") == "1":
         try:
             import report_pdf

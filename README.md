@@ -14,6 +14,7 @@ Python tools that build US investment portfolios from live market data. Two inde
 | [`fmp_client.py`](fmp_client.py) | Shared FMP HTTP client (throttling, retries, cache, plan-error detection). |
 | [`pipeline_io.py`](pipeline_io.py) | Env/CLI parameter resolution and the JSON output contract. |
 | [`report_pdf.py`](report_pdf.py) | Optional HTML → PDF export. |
+| [`contexto_mercado/`](contexto_mercado/) | **Market context**: period returns by region, sector, style, bonds, real estate and commodities. Prepended to both HTML reports and runnable on its own. |
 
 ## Quick start
 
@@ -27,6 +28,7 @@ cp .env.example .env   # then add your own keys (.env is git-ignored)
 
 python "US Asset Manager.py" --risk-profile moderado   # → portfolio_dashboard.html
 python Corp_FR_Optimization.py                         # → reporte_portafolio_renta_fija.html
+python -m contexto_mercado                            # → como_le_fue_al_mercado.html
 ```
 
 ### Bring your own API keys
@@ -80,6 +82,23 @@ Prices: Yahoo Finance (`yfinance`) is the primary source and FMP is only a fallb
 6. **Weights and target yield**: Equal and Score weighting (15% cap); minimum yield for 3/5/10 years = `Rf + rating spread + tenor premium + score adjustment`.
 
 Outputs: console funnel and ranking, a Refinitiv checklist (buy if YTW ≥ target and OAS ≥ minimum), `reporte_portafolio_renta_fija.html` and the universe JSON.
+
+## 3. How the market did (`contexto_mercado`)
+
+Spanish dashboard **Cómo le fue al mercado**: total returns (Yahoo adjusted close) by region, sector, style, bonds, real estate and commodities. It is point 1 of the market-context package; later blocks (credit spreads, equity-bond correlation, run memory, a written summary, German and UK curves) plug in beside it.
+
+Running either pipeline prepends the board to the HTML it just wrote, and therefore to the PDF when `REPORT_PDF=1`. The board is not part of the optimizer or the credit ranking: their numbers stay as they were. `USAA_CONTEXTO_MERCADO=off` skips the insert. A ticker that fails is named in the report and in the log; the report is still written. API keys are masked in those messages.
+
+On its own:
+
+```bash
+python -m contexto_mercado
+python -m contexto_mercado --hasta 2026-06-30 --inicio 2025-01-02 --fin 2025-12-31 --salida como_le_fue_al_mercado.html
+```
+
+Columns are YTD, 1 month, 3 months and 12 months, closed on `--hasta` (default: today's date in New York). `--inicio` and `--fin` together add a **Personalizado** column; both flags are required. Months are calendar months. YTD starts from the last close of the previous year. Prices use the same on-disk cache as the optimizer (`USAA_PRICE_CACHE_DIR`, `USAA_PRICE_CACHE=off` to disable). This board does not call FMP or Polygon, even if `USAA_PRICE_SOURCE` says otherwise.
+
+ETFs are the ones already in `MASTER_ETF_LIST`, except **EWU** (iShares MSCI United Kingdom), the liquid proxy for the UK because the master list has no UK equity ETF. Large cap is SPY (S&P 500) and small cap is IWM (Russell 2000). The full map, including that note, is `contexto_mercado/catalogo.py`. Megatrend ETFs (SMH, ARKK, and the rest) are left out: they are not a region, GICS sector, style, bond, real-estate or commodity sleeve.
 
 ## Pipeline JSON
 

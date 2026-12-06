@@ -28,7 +28,8 @@ from scipy.special import expit
 import pipeline_io
 import bs_pricing
 import price_cache
-from fmp_client import APIAuthorizationError, APIError, BaseHTTPClient
+from contexto_mercado.enganche import anteponer_si_activo
+from fmp_client import APIAuthorizationError, APIError, BaseHTTPClient, redact_secrets
 from fmp_client import FMPClient as _FMPTransport
 from risk_estimators import (
     cornish_fisher_es_gradient,
@@ -2288,6 +2289,12 @@ class PassiveETFAllocationPipeline:
         self.logger.info("FASE 5 · Dashboard interactivo HTML")
         output = DashboardBuilder().build(DASHBOARD_FILE, self.profile, result, optimizer.targets, moments, mu_table, risk)
         self.logger.info("Dashboard generado: %s", output)
+        # El tablero no entra en los cálculos: se pega al HTML ya escrito, antes del PDF.
+        # USAA_CONTEXTO_MERCADO=off lo salta. Un fallo aquí no tumba el informe.
+        try:
+            anteponer_si_activo(output)
+        except Exception as exc:  # noqa: BLE001 - el tablero es opcional
+            self.logger.warning("Tablero de mercado omitido: %s", redact_secrets(exc))
         if os.getenv("REPORT_PDF") == "1":
             try:
                 import report_pdf

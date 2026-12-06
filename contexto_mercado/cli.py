@@ -1,0 +1,59 @@
+"""CLI del tablero: ``python -m contexto_mercado``."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from datetime import date
+from pathlib import Path
+
+from contexto_mercado.enganche import escribir_atomico
+from contexto_mercado.informe import documento_html
+from contexto_mercado.periodos import hoy_nueva_york
+from contexto_mercado.precios import enmascarar
+from contexto_mercado.tablero import construir
+
+SALIDA_POR_DEFECTO = "como_le_fue_al_mercado.html"
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Escribe el HTML y devuelve 0. Las fechas mal puestas devuelven 2.
+
+    Un ticker sin precios no cambia el código de salida: el aviso queda en el
+    HTML y en el log.
+    """
+    parser = argparse.ArgumentParser(
+        description="Tablero «Cómo le fue al mercado»: retornos por región, sector, estilo, bonos, bienes raíces y materias primas.",
+    )
+    parser.add_argument("--salida", default=SALIDA_POR_DEFECTO, help=f"HTML de salida (por defecto: {SALIDA_POR_DEFECTO})")
+    parser.add_argument("--hasta", help="Corte de YTD, 1 mes, 3 meses y 12 meses (YYYY-MM-DD). Por defecto, hoy en Nueva York.")
+    parser.add_argument("--inicio", help="Inicio del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --fin.")
+    parser.add_argument("--fin", help="Fin del periodo libre (YYYY-MM-DD). Hay que pasarlo junto con --inicio.")
+    args = parser.parse_args(argv)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+        datefmt="%H:%M:%S",
+    )
+    try:
+        hasta = hoy_nueva_york() if not args.hasta else date.fromisoformat(args.hasta)
+        inicio = date.fromisoformat(args.inicio) if args.inicio else None
+        fin = date.fromisoformat(args.fin) if args.fin else None
+    except ValueError:
+        print("Las fechas deben tener la forma YYYY-MM-DD.", file=sys.stderr)
+        return 2
+    if (inicio is None) != (fin is None):
+        print("Hay que pasar --inicio y --fin juntos.", file=sys.stderr)
+        return 2
+    if inicio is not None and fin is not None and inicio > fin:
+        print("La fecha de inicio es posterior a la de fin.", file=sys.stderr)
+        return 2
+    try:
+        tablero = construir(hasta, inicio, fin)
+        escribir_atomico(Path(args.salida), documento_html(tablero))
+    except Exception as exc:  # noqa: BLE001 - el CLI informa y no escupe una traza con claves
+        print(f"No se pudo escribir el tablero: {enmascarar(exc)}", file=sys.stderr)
+        return 1
+    print(Path(args.salida).resolve())
+    return 0
