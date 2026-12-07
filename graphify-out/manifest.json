@@ -1,338 +1,398 @@
 {
   "Corp_FR_Optimization.py": {
-    "mtime": 1796606451.9674695,
-    "seen": 1796606638.921989,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778758,
     "ast_hash": "b330d3e23c060f325704ce19200c1b3f",
     "semantic_hash": ""
   },
   "US Asset Manager.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9219959,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.377882,
     "ast_hash": "5be20fe34e555d4d4bc76e29cb696d0b",
     "semantic_hash": ""
   },
   "pipeline_io.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.922027,
+    "mtime": 1796654536.6371043,
+    "seen": 1796654545.377914,
     "ast_hash": "0c30d0578de28163f40f055f5e1a9b45",
     "semantic_hash": ""
   },
   "risk_estimators.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.922031,
+    "mtime": 1796654536.641104,
+    "seen": 1796654545.3779178,
     "ast_hash": "4cee265e573a70cce506ebc6532de5b0",
     "semantic_hash": "4cee265e573a70cce506ebc6532de5b0"
   },
   "tests/test_pipeline_io.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220471,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779323,
     "ast_hash": "1251f539ad1424111cc46239eca823eb",
     "semantic_hash": "1251f539ad1424111cc46239eca823eb"
   },
   "tests/test_risk_estimators.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220514,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779356,
     "ast_hash": "e51f6aecd6b62ff278eb3da32afcf140",
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220538,
-    "ast_hash": "99244b438f1b3c29c8820cd8f9b04bc4",
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3779387,
+    "ast_hash": "27fa4908a2bd01b7d6df8f3a58a3a957",
     "semantic_hash": ""
   },
   "fmp_client.py": {
-    "mtime": 1796606451.9714694,
-    "seen": 1796606638.9220257,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377913,
     "ast_hash": "e837f7c5d5976f70ef3a38714710c4e3",
     "semantic_hash": ""
   },
   "scripts/check_risk_estimators_sync.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.922032,
+    "mtime": 1796654536.641104,
+    "seen": 1796654545.377919,
     "ast_hash": "999aef414b90b4f3354ea708f556ab26",
     "semantic_hash": ""
   },
   "tests/test_fmp_client.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220393,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779247,
     "ast_hash": "d2048e274752ce60ad6d7303c54f8da2",
     "semantic_hash": ""
   },
   "tests/test_optimizer.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220455,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779304,
     "ast_hash": "d35a79c1a29a0870e00bfe86dfc8c616",
     "semantic_hash": "d35a79c1a29a0870e00bfe86dfc8c616"
   },
   "scripts/sweep_tail_penalty.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220335,
+    "mtime": 1796654536.641104,
+    "seen": 1796654545.37792,
     "ast_hash": "bd5af4e11009f1bad9f0f4f9e3e9ac83",
     "semantic_hash": "bd5af4e11009f1bad9f0f4f9e3e9ac83"
   },
   "tests/test_horizon.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220402,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779254,
     "ast_hash": "9b9f3cabaa43802b06827b7bcf2f95d5",
     "semantic_hash": ""
   },
   "tests/test_massive_base.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220436,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779285,
     "ast_hash": "4ddc48684fdb822be6a0aecd2b18d2e0",
     "semantic_hash": ""
   },
   "tests/browser_test_helpers.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220347,
+    "mtime": 1796654536.641104,
+    "seen": 1796654545.3779209,
     "ast_hash": "eebde5f74d3c548016383f89eed67115",
     "semantic_hash": ""
   },
   "tests/test_html_reports_browser.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220417,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779263,
     "ast_hash": "1a11d3a66569e4ede1ac2439ac4c445e",
     "semantic_hash": ""
   },
   "requirements-dev.txt": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.922056,
+    "mtime": 1796654536.6371043,
+    "seen": 1796654545.3779504,
     "ast_hash": "466d73196a00535ae20a9e5ea39787e8",
     "semantic_hash": ""
   },
   "report_pdf.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220295,
+    "mtime": 1796654536.6371043,
+    "seen": 1796654545.3779166,
     "ast_hash": "f3688331ae34a3b57e6e4563797be43e",
     "semantic_hash": ""
   },
   "tests/test_report_pdf.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220493,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.377934,
     "ast_hash": "c107475ec4736953c4bf8356de7e1a08",
     "semantic_hash": ""
   },
   "bs_pricing.py": {
-    "mtime": 1796606451.9714694,
-    "seen": 1796606638.9219992,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.377885,
     "ast_hash": "2fcb338da9c74f7f249da46a88ebdcd0",
     "semantic_hash": ""
   },
   "tests/test_bs_pricing.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220357,
+    "mtime": 1796654536.641104,
+    "seen": 1796654545.3779218,
     "ast_hash": "2f20f8c1a9e984ab699afd4e54d9c648",
     "semantic_hash": ""
   },
   "constraints.txt": {
-    "mtime": 1796606451.9714694,
-    "seen": 1796606638.922055,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3779395,
     "ast_hash": "1538ae02dd8d4f5db4eddc04f2676636",
     "semantic_hash": ""
   },
   "requirements.txt": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220567,
+    "mtime": 1796654536.641104,
+    "seen": 1796654545.3779514,
     "ast_hash": "eb712cc7403b74676b8605557bf3c74a",
     "semantic_hash": ""
   },
   "price_cache.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.922028,
+    "mtime": 1796654536.6371043,
+    "seen": 1796654545.3779154,
     "ast_hash": "869c54459d2eae118d0b708157ef8e46",
     "semantic_hash": ""
   },
   "tests/test_pipeline_contract.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220462,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779314,
     "ast_hash": "ae8092cb248147572827e75a98e63891",
     "semantic_hash": ""
   },
   "tests/test_price_cache.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220483,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779333,
     "ast_hash": "4de6a87920b55a4420329f402e178705",
     "semantic_hash": ""
   },
   "tests/test_risk_estimators_sync.py": {
-    "mtime": 1796606451.975469,
-    "seen": 1796606638.9220521,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779364,
     "ast_hash": "0798863226e2023db67c8cf96f3a0475",
     "semantic_hash": ""
   },
   "contexto_mercado/__init__.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220014,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778872,
     "ast_hash": "198d1d728eb756f1ddffc4847444ad72",
     "semantic_hash": ""
   },
   "contexto_mercado/__main__.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220035,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778884,
     "ast_hash": "122acdf90bbe73473edf070c87a37e65",
     "semantic_hash": ""
   },
   "contexto_mercado/ajuste_oas.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220047,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778899,
     "ast_hash": "8df8bbd864b5f0b32af0577cb1a6736e",
     "semantic_hash": ""
   },
   "contexto_mercado/catalogo.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220057,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778908,
     "ast_hash": "b0cd13e407ccb73a1523f66f4b4636cd",
     "semantic_hash": ""
   },
   "contexto_mercado/cli.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220066,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778923,
     "ast_hash": "07ccb39fbb18578f9171bb1cad8f910b",
     "semantic_hash": ""
   },
   "contexto_mercado/correlacion.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220076,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778937,
     "ast_hash": "e1ef1b3263e23194aa0d7901e288063f",
     "semantic_hash": ""
   },
   "contexto_mercado/credito_oas.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220083,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.377895,
     "ast_hash": "876f00d421fba5f3370455729535e76b",
     "semantic_hash": ""
   },
   "contexto_mercado/enganche.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.922009,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778965,
     "ast_hash": "da438295b19efcfdce8e8d6a104f36d6",
     "semantic_hash": ""
   },
   "contexto_mercado/fred_series.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220102,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778977,
     "ast_hash": "e7dfa13f11fb600bfb465062673ff701",
     "semantic_hash": ""
   },
   "contexto_mercado/informe.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220114,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3778985,
     "ast_hash": "3e33798f3a1ce1810140956cffa60753",
     "semantic_hash": ""
   },
   "contexto_mercado/informe_correlacion.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.922012,
+    "mtime": 1796654536.6291046,
+    "seen": 1796654545.3779,
     "ast_hash": "6241189ecb0868d91f16f128109b0806",
     "semantic_hash": ""
   },
   "contexto_mercado/informe_margenes.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.922013,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377901,
     "ast_hash": "b3f575368a4955f3e189593280574a84",
     "semantic_hash": ""
   },
   "contexto_mercado/informe_memoria.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.922014,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779023,
     "ast_hash": "7ce05c345fb63142d9658447353cc6da",
     "semantic_hash": ""
   },
   "contexto_mercado/informe_resumen.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.922015,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779035,
     "ast_hash": "2744dae85f119572397f9af750dee58d",
     "semantic_hash": ""
   },
   "contexto_mercado/informe_tasas_monedas.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220157,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779042,
     "ast_hash": "94008ca914fe78b115f78bdd1f26b4b4",
     "semantic_hash": ""
   },
   "contexto_mercado/margenes.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220166,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779051,
     "ast_hash": "3365b67b652b63fce9a7aabef6ba52a2",
     "semantic_hash": ""
   },
   "contexto_mercado/memoria.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220188,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377906,
     "ast_hash": "3ba95c590403a6244e2ef549e70a0acd",
     "semantic_hash": ""
   },
   "contexto_mercado/periodos.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220195,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377907,
     "ast_hash": "4e1ffe24f4a5fbeaa36acdb310e25380",
     "semantic_hash": ""
   },
   "contexto_mercado/precios.py": {
-    "mtime": 1796606614.7490098,
-    "seen": 1796606638.9220207,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377908,
     "ast_hash": "4b3d875d7aa84c2789722fee5b70f1e7",
     "semantic_hash": ""
   },
   "contexto_mercado/resumen.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.9220214,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779087,
     "ast_hash": "55d047b28de33dacd54d3a54b307d45a",
     "semantic_hash": ""
   },
   "contexto_mercado/retornos.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.922022,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779094,
     "ast_hash": "224ebd0a543913832700f28530e05c54",
     "semantic_hash": ""
   },
   "contexto_mercado/tablero.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.922023,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779104,
     "ast_hash": "72712bc41becc971d5cbf433138589fe",
     "semantic_hash": ""
   },
   "contexto_mercado/tasas_monedas.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.9220243,
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779113,
     "ast_hash": "b1a892331cb5f9fd456e187602d6be33",
     "semantic_hash": ""
   },
   "tests/test_contexto_mercado.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.9220366,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779228,
     "ast_hash": "4f970a842f234dd05a9cb213aabd0360",
     "semantic_hash": ""
   },
   "tests/test_correlacion_vol.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.9220383,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779237,
     "ast_hash": "af760ec2b3003279a0bd48355f398f9c",
     "semantic_hash": ""
   },
   "tests/test_margenes_credito.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.9220426,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779275,
     "ast_hash": "347706a101b6ebfdeaf816909bc0eb3e",
     "semantic_hash": ""
   },
   "tests/test_memoria.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.9220445,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779294,
     "ast_hash": "0e91764b717fec2ff6d8ac36c70a85a7",
     "semantic_hash": ""
   },
   "tests/test_resumen.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.92205,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.377935,
     "ast_hash": "0d45203264a2c20cdfb7fcf6e3126e00",
     "semantic_hash": ""
   },
   "tests/test_tasas_monedas.py": {
-    "mtime": 1796606614.7530098,
-    "seen": 1796606638.922053,
+    "mtime": 1796654536.645104,
+    "seen": 1796654545.3779376,
     "ast_hash": "6b0c67b871bb2512f98393960bb72fa4",
+    "semantic_hash": ""
+  },
+  "docs/contexto_mercado.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779407,
+    "ast_hash": "53ce18f307c4e05896ba935cfb50b91e",
+    "semantic_hash": ""
+  },
+  "docs/credito.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377942,
+    "ast_hash": "4de0fba021ed62c7fdfa666a1cccc549",
+    "semantic_hash": ""
+  },
+  "docs/fuentes_de_datos.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377943,
+    "ast_hash": "9fcfc6ca1c5202fc2589f59efd93f0ad",
+    "semantic_hash": ""
+  },
+  "docs/limitaciones.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377944,
+    "ast_hash": "f25b4768844f75f3a52c5a95e99be7f4",
+    "semantic_hash": ""
+  },
+  "docs/modulos.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377945,
+    "ast_hash": "68006050a5bd762cbfde13ac994d6ebc",
+    "semantic_hash": ""
+  },
+  "docs/optimizador_etfs.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.377946,
+    "ast_hash": "2c1398179f4ddfcf38a03133776ed78d",
+    "semantic_hash": ""
+  },
+  "docs/pruebas.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779466,
+    "ast_hash": "b82192b76d0381af456d8aeb773ec0c0",
+    "semantic_hash": ""
+  },
+  "docs/salidas.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779476,
+    "ast_hash": "c4ebdc77af7b297748012b4399075a67",
+    "semantic_hash": ""
+  },
+  "docs/texto_a_revisar.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779485,
+    "ast_hash": "091bc381b70bbd4514fcfe8a1874e571",
+    "semantic_hash": ""
+  },
+  "docs/variables_de_entorno.md": {
+    "mtime": 1796654536.6331043,
+    "seen": 1796654545.3779492,
+    "ast_hash": "cbaf677ba1cd49509822b96360809597",
     "semantic_hash": ""
   }
 }
