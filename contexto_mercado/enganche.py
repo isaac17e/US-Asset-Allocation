@@ -21,9 +21,11 @@ from contexto_mercado.informe_correlacion import fragmento_correlacion
 from contexto_mercado.informe_margenes import fragmento_margenes
 from contexto_mercado.informe_memoria import fragmento_memoria
 from contexto_mercado.informe_resumen import fragmento_resumen
+from contexto_mercado.informe_tasas_monedas import fragmento_tasas_monedas
 from contexto_mercado.margenes import construir_margenes
 from contexto_mercado.memoria import construir_memoria
 from contexto_mercado.resumen import redactar
+from contexto_mercado.tasas_monedas import construir_tasas_monedas
 from contexto_mercado.periodos import hoy_nueva_york
 from contexto_mercado.precios import enmascarar
 from contexto_mercado.tablero import construir
@@ -84,9 +86,9 @@ def fragmentos_del_informe(
     descargador_fred=None,
     cache_fred=None,
 ) -> list[str]:
-    """Bloques que se anteponen. El resumen va primero; después, retornos, márgenes, correlación y memoria.
+    """Bloques que se anteponen. El resumen va primero; después, el resto, y al final tasas y monedas.
 
-    El punto 6 añade aquí su fragmento. Un fallo de un bloque no quita los anteriores.
+    Un fallo de un bloque no quita los anteriores.
     El resumen solo lee los tableros ya armados: no pide precios ni FRED por su cuenta.
     """
     corte = hoy_nueva_york() if hasta is None else hasta
@@ -113,7 +115,15 @@ def fragmentos_del_informe(
         lambda: construir_memoria(corte, cache=cache, fetcher=fetcher, generado=generado, env=env),
         env,
     )
-    bloques = [_resumen_o_aviso(tablero, margenes, correlacion, memoria, env)]
+    tasas, error_tasas = _opcional(
+        "Tasas y monedas omitidas",
+        lambda: construir_tasas_monedas(
+            corte, inicio, fin, retornos=tablero, cache=cache, fetcher=fetcher,
+            cache_fred=cache_fred, descargador_fred=descargador_fred, generado=generado, env=env,
+        ),
+        env,
+    )
+    bloques = [_resumen_o_aviso(tablero, margenes, correlacion, memoria, tasas, env)]
     bloques.append(fragmento_html(tablero))
     bloques.append(
         fragmento_margenes(margenes) if margenes is not None else _aviso(
@@ -130,6 +140,11 @@ def fragmentos_del_informe(
             "memoria-corridas", "Memoria entre corridas", error_memoria,
         )
     )
+    bloques.append(
+        fragmento_tasas_monedas(tasas) if tasas is not None else _aviso(
+            "tasas-monedas", "Curvas de tasas y monedas", error_tasas,
+        )
+    )
     return bloques
 
 
@@ -142,9 +157,9 @@ def _opcional(mensaje, funcion, env):
         return None, detalle
 
 
-def _resumen_o_aviso(tablero, margenes, correlacion, memoria, env) -> str:
+def _resumen_o_aviso(tablero, margenes, correlacion, memoria, tasas, env) -> str:
     try:
-        return fragmento_resumen(redactar(tablero, margenes, correlacion, memoria, env=env))
+        return fragmento_resumen(redactar(tablero, margenes, correlacion, memoria, tasas, env=env))
     except Exception as exc:  # noqa: BLE001 - el resumen no tumba el resto del informe
         log.warning("Resumen omitido: %s", enmascarar(exc, env))
         return _aviso("resumen-mercado", "Resumen", enmascarar(exc, env))

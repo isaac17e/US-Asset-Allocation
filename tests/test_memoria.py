@@ -245,7 +245,10 @@ class OrdenYCliTests(unittest.TestCase):
         def fred(series_id, inicio, fin):
             return pd.Series(1.2, index=pd.bdate_range("2016-01-04", fin))
 
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch("contexto_mercado.tasas_monedas.bajar_bundesbank", lambda *a, **k: pd.Series(dtype=float)), \
+                mock.patch("contexto_mercado.tasas_monedas.bajar_ecb", lambda *a, **k: pd.Series(dtype=float)), \
+                mock.patch("contexto_mercado.tasas_monedas.bajar_boe", lambda *a, **k: {}):
             bloques = fragmentos_del_informe(
                 CORTE, cache=PriceCache(None), fetcher=precios, descargador_fred=fred,
                 generado="2026-12-06T12:00:00-05:00", env=_env(tmp),

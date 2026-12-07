@@ -338,22 +338,26 @@ class EngancheTests(unittest.TestCase):
             def fetch(ticker: str, inicio: date, fin: date) -> pd.Series:
                 return _laborables(inicio, fin)
 
-            self.assertTrue(anteponer_si_activo(
-                path, hasta=CORTE, cache=price_cache.PriceCache(None), fetcher=fetch,
-                generado="2026-12-06T12:00:00-05:00",
-                descargador_fred=_fred_plano, cache_fred=FredCache(None),
-                env={
-                    "PORTFOLIO_OUT_DIR": str(Path(tmp) / "port"),
-                    "UNIVERSE_OUT_DIR": str(Path(tmp) / "uni"),
-                    "USAA_MEMORIA_DIR": str(Path(tmp) / "mem"),
-                    "USAA_FRED_CACHE": "off",
-                },
-            ))
+            with mock.patch("contexto_mercado.tasas_monedas.bajar_bundesbank", lambda *a, **k: pd.Series(dtype=float)), \
+                    mock.patch("contexto_mercado.tasas_monedas.bajar_ecb", lambda *a, **k: pd.Series(dtype=float)), \
+                    mock.patch("contexto_mercado.tasas_monedas.bajar_boe", lambda *a, **k: {}):
+                self.assertTrue(anteponer_si_activo(
+                    path, hasta=CORTE, cache=price_cache.PriceCache(None), fetcher=fetch,
+                    generado="2026-12-06T12:00:00-05:00",
+                    descargador_fred=_fred_plano, cache_fred=FredCache(None),
+                    env={
+                        "PORTFOLIO_OUT_DIR": str(Path(tmp) / "port"),
+                        "UNIVERSE_OUT_DIR": str(Path(tmp) / "uni"),
+                        "USAA_MEMORIA_DIR": str(Path(tmp) / "mem"),
+                        "USAA_FRED_CACHE": "off",
+                    },
+                ))
             texto = path.read_text(encoding="utf-8")
             self.assertLess(texto.index("Visión de Isaac"), texto.index("Cómo le fue al mercado"))
             self.assertLess(texto.index("Cómo le fue al mercado"), texto.index("Márgenes de crédito"))
             self.assertLess(texto.index("Correlación acciones-bonos"), texto.index("Memoria entre corridas"))
-            self.assertLess(texto.index("Memoria entre corridas"), texto.index("<h1>"))
+            self.assertLess(texto.index("Memoria entre corridas"), texto.index("Curvas de tasas"))
+            self.assertLess(texto.index("Curvas de tasas"), texto.index("<h1>"))
             self.assertEqual(quitar_tablero(texto), original)
             self.assertEqual(texto.count(MARCA_FIN), 1)
 
@@ -543,14 +547,17 @@ class CliTests(unittest.TestCase):
             with mock.patch.dict(os.environ, entorno):
                 with mock.patch("contexto_mercado.precios.fetch_yahoo_adjusted_close", fetch):
                     with mock.patch("contexto_mercado.fred_series.bajar_serie", _fred_plano):
-                        with self.assertLogs("Contexto", level="WARNING"):
-                            with contextlib.redirect_stdout(io.StringIO()):
-                                codigo = main([
-                                    "--salida", str(salida),
-                                    "--hasta", "2025-12-31",
-                                    "--inicio", "2025-01-02",
-                                    "--fin", "2025-12-31",
-                                ])
+                        with mock.patch("contexto_mercado.tasas_monedas.bajar_bundesbank", lambda *a, **k: pd.Series(dtype=float)):
+                            with mock.patch("contexto_mercado.tasas_monedas.bajar_ecb", lambda *a, **k: pd.Series(dtype=float)):
+                                with mock.patch("contexto_mercado.tasas_monedas.bajar_boe", lambda *a, **k: {}):
+                                    with self.assertLogs("Contexto", level="WARNING"):
+                                        with contextlib.redirect_stdout(io.StringIO()):
+                                            codigo = main([
+                                                "--salida", str(salida),
+                                                "--hasta", "2025-12-31",
+                                                "--inicio", "2025-01-02",
+                                                "--fin", "2025-12-31",
+                                            ])
             self.assertEqual(codigo, 0)
             html = salida.read_text(encoding="utf-8")
             self.assertIn("Cómo le fue al mercado", html)

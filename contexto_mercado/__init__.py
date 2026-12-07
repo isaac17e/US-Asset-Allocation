@@ -13,12 +13,11 @@ Punto 4: memoria entre corridas, detrás de la correlación. Lee los JSON y el
 HTML que el pipeline ya guardó.
 
 Punto 5: resumen automático arriba del informe, antes de los retornos.
-Reglas fijas sobre los bloques 1 a 4, sin modelo de lenguaje.
+Reglas fijas sobre los bloques 1 a 4, sin modelo de lenguaje. El punto 6
+le añade una frase sobre el dólar frente a la canasta de monedas.
 
-El punto 6 entra como módulo hermano y se concatena en
-``informe.componer_fragmentos``:
-
-- curvas de Alemania y Reino Unido, con matriz de monedas
+Punto 6: curvas de Alemania y Reino Unido junto a la de EE. UU., y la
+matriz de monedas de los ETFs internacionales sin cobertura.
 """
 
 from contexto_mercado.catalogo import CATALOGO, tickers_unicos

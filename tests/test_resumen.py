@@ -201,8 +201,11 @@ class OrdenYCliTests(unittest.TestCase):
             with mock.patch.dict(os.environ, entorno):
                 with mock.patch("contexto_mercado.precios.fetch_yahoo_adjusted_close", yahoo):
                     with mock.patch("contexto_mercado.fred_series.bajar_serie", fred):
-                        with mock.patch("sys.stdout"):
-                            codigo = main(["--solo", "resumen", "--hasta", "2025-12-31", "--salida", str(salida)])
+                        with mock.patch("contexto_mercado.tasas_monedas.bajar_bundesbank", lambda *a, **k: pd.Series(dtype=float)):
+                            with mock.patch("contexto_mercado.tasas_monedas.bajar_ecb", lambda *a, **k: pd.Series(dtype=float)):
+                                with mock.patch("contexto_mercado.tasas_monedas.bajar_boe", lambda *a, **k: {}):
+                                    with mock.patch("sys.stdout"):
+                                        codigo = main(["--solo", "resumen", "--hasta", "2025-12-31", "--salida", str(salida)])
             html = salida.read_text(encoding="utf-8")
         self.assertEqual(codigo, 0)
         self.assertIn("Visión de Isaac:", html)

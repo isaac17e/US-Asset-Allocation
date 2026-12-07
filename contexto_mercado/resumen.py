@@ -30,6 +30,7 @@ from contexto_mercado.correlacion import TableroCorrelacion
 from contexto_mercado.margenes import TableroMargenes
 from contexto_mercado.memoria import TableroMemoria
 from contexto_mercado.tablero import Tablero
+from contexto_mercado.tasas_monedas import TableroTasasMonedas
 
 log = logging.getLogger("Contexto")
 
@@ -113,6 +114,7 @@ def redactar(
     margenes: TableroMargenes | None = None,
     correlacion: TableroCorrelacion | None = None,
     memoria: TableroMemoria | None = None,
+    monedas: TableroTasasMonedas | None = None,
     *,
     env: Mapping[str, str] | None = None,
 ) -> Resumen:
@@ -128,6 +130,7 @@ def redactar(
             _frase_volatilidad(correlacion, clave, umbrales.salto_vix),
             _frase_correlacion(correlacion, clave, umbrales.corr_extremo),
             _frase_memoria(memoria),
+            _frase_dolar(monedas, clave),
         )
         if frase
     ]
@@ -311,6 +314,27 @@ def _frase_correlacion(tablero: TableroCorrelacion | None, clave: str, umbral: f
     if cierre:
         texto += ". " + _mayuscula(_y(cierre))
     return texto + "."
+
+
+def _frase_dolar(tablero: TableroTasasMonedas | None, clave: str) -> str | None:
+    """El dólar frente a la canasta. Negativo en la canasta: las monedas valen menos dólares."""
+    if tablero is None:
+        return None
+    cambio = dict(tablero.canasta).get(clave)
+    if cambio is None:
+        return None
+    intro = _INTRO.get(clave, "En el periodo")
+    if cambio < 0:
+        return (
+            f"{intro}, el dólar se fortaleció frente a la canasta: "
+            f"el valor medio de las monedas en dólares bajó {abs(cambio):.1%}."
+        )
+    if cambio > 0:
+        return (
+            f"{intro}, el dólar se debilitó frente a la canasta: "
+            f"el valor medio de las monedas en dólares subió {cambio:.1%}."
+        )
+    return f"{intro}, el dólar no cambió frente a la canasta."
 
 
 def _frase_memoria(tablero: TableroMemoria | None) -> str | None:

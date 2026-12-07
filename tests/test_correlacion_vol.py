@@ -166,22 +166,26 @@ class OrdenYNumerosTests(unittest.TestCase):
             indice = pd.bdate_range("2016-01-04", fin)
             return pd.Series(1.2, index=indice)
 
-        bloques = fragmentos_del_informe(
-            CORTE, cache=PriceCache(None), fetcher=precios,
-            descargador_fred=fred, cache_fred=FredCache(None),
-            env={
-                "PORTFOLIO_OUT_DIR": "/tmp/no-existe-correlacion",
-                "UNIVERSE_OUT_DIR": "/tmp/no-existe-universo",
-                "USAA_MEMORIA_DIR": "/tmp/no-existe-memoria",
-                "USAA_FRED_CACHE": "off",
-            },
-            generado="2026-12-06T15:00:00-05:00",
-        )
+        with mock.patch("contexto_mercado.tasas_monedas.bajar_bundesbank", lambda *a, **k: pd.Series(dtype=float)), \
+                mock.patch("contexto_mercado.tasas_monedas.bajar_ecb", lambda *a, **k: pd.Series(dtype=float)), \
+                mock.patch("contexto_mercado.tasas_monedas.bajar_boe", lambda *a, **k: {}):
+            bloques = fragmentos_del_informe(
+                CORTE, cache=PriceCache(None), fetcher=precios,
+                descargador_fred=fred, cache_fred=FredCache(None),
+                env={
+                    "PORTFOLIO_OUT_DIR": "/tmp/no-existe-correlacion",
+                    "UNIVERSE_OUT_DIR": "/tmp/no-existe-universo",
+                    "USAA_MEMORIA_DIR": "/tmp/no-existe-memoria",
+                    "USAA_FRED_CACHE": "off",
+                },
+                generado="2026-12-06T15:00:00-05:00",
+            )
         html = "\n".join(bloques)
         self.assertLess(html.index("Visión de Isaac"), html.index("Cómo le fue al mercado"))
         self.assertLess(html.index("Cómo le fue al mercado"), html.index("Márgenes de crédito"))
         self.assertLess(html.index("Márgenes de crédito"), html.index("Correlación acciones-bonos"))
         self.assertLess(html.index("Correlación acciones-bonos"), html.index("Memoria entre corridas"))
+        self.assertLess(html.index("Memoria entre corridas"), html.index("Curvas de tasas"))
         self.assertIn("Sin corrida anterior.", html)
 
     def test_no_cambia_el_solve_ni_el_overlay_de_credito(self):

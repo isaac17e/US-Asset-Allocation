@@ -93,7 +93,7 @@ Outputs: console funnel and ranking, a Refinitiv checklist (buy if YTW ≥ targe
 
 ## 3. How the market did (`contexto_mercado`)
 
-Spanish dashboard **Cómo le fue al mercado**: total returns (Yahoo adjusted close) by region, sector, style, bonds, real estate and commodities. Points 1 to 5 of the market-context package are a short rules-based summary, this board, credit spreads, equity-bond correlation and run memory. German and UK curves are still to come.
+Spanish dashboard **Cómo le fue al mercado**: total returns (Yahoo adjusted close) by region, sector, style, bonds, real estate and commodities. Points 1 to 6 of the market-context package are a short rules-based summary, this board, credit spreads, equity-bond correlation, run memory, and government yield curves with a currency matrix.
 
 `US Asset Manager.py` prepends the boards to the HTML it just wrote, and therefore to the PDF when `REPORT_PDF=1`. The credit script does not: `python -m contexto_mercado.credito_oas` does. They are not part of the optimizer. The credit ranking's fixed yields stay as they were unless that command is run with the OAS switch on. `USAA_CONTEXTO_MERCADO=off` skips the insert. A failed ticker or FRED series is named in the report and in the log; the report is still written. API keys are masked in those messages.
 
@@ -106,6 +106,7 @@ python -m contexto_mercado --solo retornos
 python -m contexto_mercado --solo margenes
 python -m contexto_mercado --solo correlacion_vol
 python -m contexto_mercado --solo memoria
+python -m contexto_mercado --solo tasas_monedas
 python -m contexto_mercado --hasta 2026-06-30 --inicio 2025-01-02 --fin 2025-12-31 --salida como_le_fue_al_mercado.html
 ```
 
@@ -137,12 +138,24 @@ python -m contexto_mercado --solo memoria
 
 ### Automatic summary
 
-The block at the top, **Resumen**, is three to six Spanish sentences written by fixed rules from the four blocks below. It does not call a language model and it does not download anything by itself. It says which categories rose and fell the most in the main period (YTD when that column has a return, otherwise 12 months, 3 months, 1 month or the custom range), whether IG and HY spreads widened or tightened and by how many basis points, the VIX level, its change, its percentile and SPY's 21-day realized volatility, whether the SPY–IEF correlation changed sign or crossed an absolute threshold, and, when a previous run is on disk, the largest portfolio weight change.
+The block at the top, **Resumen**, is three to six Spanish sentences written by fixed rules from the four blocks below. It does not call a language model and it does not download anything by itself. It says which categories rose and fell the most in the main period (YTD when that column has a return, otherwise 12 months, 3 months, 1 month or the custom range), whether IG and HY spreads widened or tightened and by how many basis points, the VIX level, its change, its percentile and SPY's 21-day realized volatility, whether the SPY–IEF correlation changed sign or crossed an absolute threshold, and, when a previous run is on disk, the largest portfolio weight change. When the currency block has data, it also says whether the dollar strengthened or weakened against that basket.
 
 A move is called a widening or a tightening only from `USAA_UMBRAL_ENSANCHE_PB` (default 10). A VIX increase is called a jump only from `USAA_UMBRAL_SALTO_VIX` (default 3 points). The correlation is past the extreme threshold from `USAA_UMBRAL_CORR_EXTREMO` (default 0.50). Below those lines the sentence still reports the number. A missing input drops that sentence; the block still renders. There is no house view in the rules. The box **Visión de Isaac: (por completar)** is filled by `USAA_VISION_ISAAC` or, if that is empty, by the text file in `USAA_VISION_ARCHIVO`.
 
 ```bash
 python -m contexto_mercado --solo resumen
+```
+
+### Yield curves and currencies
+
+The last block, **Curvas de tasas y monedas**, sits after run memory. It shows 2, 5, 10 and 30 year yields for the United States (FRED `DGS2`, `DGS5`, `DGS10`, `DGS30`, daily), Germany and the United Kingdom, the curve today against the start of the year, and the path of each 10-year yield.
+
+Germany is the Bundesbank daily yield on listed Federal securities (`BBSIS`, no key). If that series stops short of the report date, the block switches to the ECB AAA euro-area Svensson spot curve and labels it as a proxy. The United Kingdom is the Bank of England nominal gilt spot curve, month-end, from the public GLC workbook. If either country fails, the FRED monthly long-term yield is the fallback (`IRLTLT01DEM156N`, `IRLTLT01GBM156N`) and the other tenors are `n/d`. Each row names the source and the frequency.
+
+The currency section uses Yahoo (`EURUSD=X` and the other pairs). A positive number means that currency rose in dollar terms; inverted Yahoo quotes such as `USDJPY=X` are flipped first. The cross matrix is the main period (YTD when that column has a print). For unhedged single-currency ETFs the USD return is split into an approximate local return and a currency effect, using the ETF's main currency: VGK euro, EWU sterling, EWJ yen, FXI Hong Kong dollar (the shares trade in Hong Kong), INDA rupee, EWZ real. EFA and EEM are baskets, and EMB is dollar debt, so they are not split. Colombia's peso is left out: no ETF in the repo has it as a main currency. The summary adds one sentence on whether the dollar strengthened or weakened against the equal-weighted basket. A failed source is `n/d` plus a warning.
+
+```bash
+python -m contexto_mercado --solo tasas_monedas
 ```
 
 ## Pipeline JSON
